@@ -42,7 +42,7 @@ export function cardHTML(b) {
 export function mountCard(el, b) {
   el.innerHTML = cardHTML(b);
   const svg = el.querySelector('#idbarcode');
-  JsBarcode(svg, b.code, { format: 'CODE128', lineColor: '#eafff6', background: 'transparent', width: 4, height: 62, margin: 0, displayValue: false });
+  JsBarcode(svg, b.code, { format: 'CODE128', lineColor: '#eafff6', background: 'transparent', width: 7, height: 62, margin: 0, displayValue: false });
   return el.querySelector('#idcard');
 }
 
