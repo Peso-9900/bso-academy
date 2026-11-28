@@ -1,5 +1,6 @@
 import { sb } from './supabase.js';
-import { mountCard, downloadCard, fitCard, GRADE_LABEL } from './card.js';
+import { mountResponsiveCard, downloadCard, GRADE_LABEL } from './card.js';
+const BRAND = '<span class="lt">&lt;</span>BSO<span class="lt">/&gt;</span><small>CODE ACADEMY</small>';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let timer = null;
@@ -50,7 +51,7 @@ async function dashView(app) {
     <div class="tablewrap"><table class="tbl" id="tbl"><thead><tr><th>الكود</th><th>الاسم</th><th>السنة</th><th>تليفون الطالب</th><th>ولي الأمر</th><th>وقت الحجز</th><th></th></tr></thead><tbody></tbody></table></div>
     <p class="dim mono" id="dstatus" dir="ltr"></p>
   </div>
-  <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage"><div class="cardscale" id="mcard"></div></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>`;
+  <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>`;
   let rows = []; let grade = ''; let q = '';
   const tb = app.querySelector('tbody');
   const render = () => {
@@ -89,8 +90,8 @@ async function dashView(app) {
     } else if (btn.dataset.card) {
       const r = rows.find((x) => x.id === btn.dataset.card);
       const modal = document.getElementById('modal'); modal.hidden = false;
-      const node = mountCard(document.getElementById('mcard'), r); fitCard(modal.querySelector('.cardstage'));
-      document.getElementById('mdl').onclick = () => downloadCard(node, r.code);
+      const mc = mountResponsiveCard(document.getElementById('mstage'), r, BRAND);
+      document.getElementById('mdl').onclick = () => downloadCard(mc.node(), r.code);
     }
   };
   document.getElementById('mx').onclick = () => { document.getElementById('modal').hidden = true; };
