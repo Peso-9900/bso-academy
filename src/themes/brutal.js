@@ -38,15 +38,15 @@ export default {
     </div>
   </section>
   <section class="section lp">
-    <div class="lp__h"><span class="sticker s1 mono" dir="ltr">HOW IT WORKS</span><h2>إزاي <mark class="m2">بتبدأ</mark>؟</h2></div>
+    <div class="lp__h"><span class="sticker s4 mono" dir="ltr">HOW IT WORKS</span><h2>إزاي <mark class="m2">بتبدأ</mark>؟</h2></div>
     <ol class="lpsteps"><li><b>1</b><span>احجز مكانك واختار مجموعتك (أولى أو تانية بكالوريا).</span></li><li><b>2</b><span>هتاخد كود وكارت خاص بيك تدخل بيه بوابة الطلاب.</span></li><li><b>3</b><span>ذاكر، سلّم، واتابع درجاتك ونقطك. وفي الآخر ابني مشروعك.</span></li></ol>
   </section>
   <section class="section lp" id="showpv" hidden>
-    <div class="lp__h"><span class="sticker s3 mono" dir="ltr">STUDENT WORK</span><h2>شغل <mark>طلابنا</mark></h2></div>
+    <div class="lp__h"><span class="sticker s4 mono" dir="ltr">STUDENT WORK</span><h2>شغل <mark>طلابنا</mark></h2></div>
     <div class="shgrid" id="showpvgrid"></div><p class="lpmore"><a class="btn" href="#/showcase">كل المشاريع ←</a></p>
   </section>
   <section class="section lp" id="faq">
-    <div class="lp__h"><span class="sticker s2 mono" dir="ltr">FAQ</span><h2>أسئلة <mark>بتتسأل</mark></h2></div>
+    <div class="lp__h"><span class="sticker s4 mono" dir="ltr">FAQ</span><h2>أسئلة <mark>بتتسأل</mark></h2></div>
     <div class="lpfaq">
       <details><summary>محتاج أعرف برمجة قبل ما أبدأ؟</summary><p>لا خالص. بنبدأ من الصفر ونمشي خطوة خطوة.</p></details>
       <details><summary>الحصص سنتر ولا أونلاين؟</summary><p>الاتنين متاحين. بتختار وقت الحجز، ومواعيد الحصص بتبان لك في بوابة الطلاب.</p></details>
