@@ -21,6 +21,9 @@ export default {
       <span class="sticker s2 mono">A / B</span><span class="sticker s3 mono">&lt;/&gt;</span>
     </div>
   </header>
+  <section class="section book" id="book">
+    <div class="bform"><div class="bform__head"><h2>احجز مكانك!</h2><span class="sticker s4 mono" dir="ltr">3 STEPS</span></div><div id="bookwrap"></div></div>
+  </section>
   <section class="section bcards">
     <div class="bc c1"><b class="mono">01</b><h3>فكّر الأول</h3><p>المنطق قبل الأوامر.</p></div>
     <div class="bc c2"><b class="mono">02</b><h3>اكتب بإيدك</h3><p>كل حاجة بتتطبق على طول.</p></div>
@@ -55,9 +58,6 @@ export default {
       <details><summary>إزاي ولي الأمر يتابعني؟</summary><p>بنسجّل الحضور والدرجات، وبنطلع تقرير تقدّم للطالب لما يحتاج.</p></details>
       <details><summary>أقدر أشوف مشاريع طلاب قبل ما أحجز؟</summary><p>أكيد، في <a class="ul" href="#/showcase">معرض المشاريع</a>.</p></details>
     </div>
-  </section>
-  <section class="section book" id="book">
-    <div class="bform"><div class="bform__head"><h2>احجز مكانك!</h2><span class="sticker s4 mono" dir="ltr">3 STEPS</span></div><div id="bookwrap"></div></div>
   </section>
   <footer class="footer mono" dir="ltr"><span><span class="wm"><b>CODE</b><i>BOY</i></span> <small>by PESO</small></span><span><a href="#/showcase" class="ul">SHOWCASE</a> · <a href="#/courses" class="ul">COURSES &amp; PRICES</a> · Built with ♥</span></footer>`,
 };

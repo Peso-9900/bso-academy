@@ -38,7 +38,7 @@ async function route() {
   app.innerHTML = theme.landing();
   renderBooking(document.getElementById('bookwrap'), theme);
   theme.init && theme.init();
-  document.querySelector('.bhero')?.insertAdjacentHTML('afterend', `<div class="acwrap" style="padding-bottom:0">${installCard()}</div>`);
+  document.querySelector('#book')?.insertAdjacentHTML('afterend', `<div class="acwrap" style="padding-bottom:0">${installCard()}</div>`);
   initI18n();
   if (!PREVIEW) sb.rpc('public_info').then(({ data }) => { const h = bannerHTML(data && data.banner); if (h && v === view) document.querySelector('.bnav')?.insertAdjacentHTML('afterend', h); });
   if (!PREVIEW) sb.rpc('public_showcase').then(async ({ data }) => { if (!data || !data.length || v !== view) return; const { projCard } = await import('./community.js'); const g = document.getElementById('showpvgrid'); if (!g) return; g.innerHTML = data.slice(0, 3).map((p) => projCard(p)).join(''); document.getElementById('showpv').hidden = false; });
