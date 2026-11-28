@@ -3,16 +3,16 @@ import '@fontsource/space-mono/latin-700.css';
 import './brutal.css';
 import { typeInto } from '../fx.js';
 export default {
-  brand: 'PESO<span class="lt">!</span><small>CODE CLUB</small>',
+  brand: '<span class="wm"><b>CODE</b><i>BOY</i></span><small>BY PESO</small>',
   init() { typeInto('typed', 'console.log("هلا!")', 90); },
   landing: () => `
-  <nav class="bnav"><a class="logo" href="#top">PESO!</a><div class="navr"><a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm">احجز</a></div></nav>
+  <nav class="bnav"><a class="logo" href="#top"><span class="wm"><b>CODE</b><i>BOY</i></span><small class="by">by PESO</small></a><div class="navr"><a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm">احجز</a></div></nav>
   <div class="strip mono" dir="ltr"><div><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span></div></div>
   <header class="bhero" id="top">
     <div class="bhero__t">
       <span class="sticker s1 mono" dir="ltr">NEW BATCH!</span>
       <h1>اتعلّم <mark>برمجة</mark><br>من الصفر،<br>وابني <mark class="m2">حاجة</mark> بجد.</h1>
-      <p>مع <b>Peso</b>. بنفكر، بنكتب، وبنجرّب. مجموعات صغيرة وكل واحد بياخد حقه.</p>
+      <p>مع <b>كود بوي</b> هتتعلم البرمجة من الصفر: تفكّر زي المبرمج، وتكتب أول برنامج بإيدك من أول حصة، وتخلّص بمشروع حقيقي تفتخر بيه. مجموعات صغيرة، ومتابعة من <b>Peso</b> لكل طالب.</p>
       <a class="btn btn--lg" href="#book">احجز مكانك <span class="arrow">←</span></a>
     </div>
     <div class="bhero__c" dir="ltr">
@@ -28,5 +28,5 @@ export default {
   <section class="section book" id="book">
     <div class="bform"><div class="bform__head"><h2>احجز مكانك!</h2><span class="sticker s4 mono" dir="ltr">3 STEPS</span></div><div id="bookwrap"></div></div>
   </section>
-  <footer class="footer mono" dir="ltr"><span>PESO! Code Club</span><span>Built with ♥ and a lot of code</span></footer>`,
+  <footer class="footer mono" dir="ltr"><span><span class="wm"><b>CODE</b><i>BOY</i></span> <small>by PESO</small></span><span>Built with ♥ and a lot of code</span></footer>`,
 };

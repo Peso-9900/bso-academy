@@ -1,8 +1,8 @@
 import { sb } from './supabase.js';
-import { esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast } from './ui.js';
+import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast } from './ui.js';
 const KEY = 'peso_student_token';
 const toEn = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-const nav = (right) => `<nav class="bnav"><a class="logo" href="#top">PESO!</a>${right || ''}</nav>`;
+const nav = (right) => `<nav class="bnav"><a class="logo" href="#top">${WM}</a>${right || ''}</nav>`;
 
 export async function renderStudent(app) {
   document.body.classList.add('ac-mode');

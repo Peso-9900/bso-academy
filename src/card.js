@@ -80,6 +80,6 @@ export async function cardToPng(node, scale = 2) {
 export async function downloadCard(node, code) {
   const url = await cardToPng(node, 2);
   const a = document.createElement('a');
-  a.href = url; a.download = `PESO-card-${code}.png`;
+  a.href = url; a.download = `CODEBOY-card-${code}.png`;
   document.body.appendChild(a); a.click(); a.remove();
 }

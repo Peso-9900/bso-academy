@@ -12,3 +12,5 @@ export function toast(msg, bad) {
   const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg; document.body.appendChild(t);
   setTimeout(() => t.classList.add('out'), 2400); setTimeout(() => t.remove(), 3000);
 }
+
+export const WM = '<span class="wm"><b>CODE</b><i>BOY</i></span>';

@@ -1,8 +1,8 @@
 import { sb } from './supabase.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
-import { esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast } from './ui.js';
+import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast } from './ui.js';
 
-let BRAND = 'PESO<span class="lt">!</span><small>CODE CLUB</small>';
+let BRAND = WM + '<small>BY PESO</small>';
 const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: new Date().toISOString().slice(0, 10), agrade: '' };
 
 export async function renderAdmin(app, brand) {
@@ -14,7 +14,7 @@ export async function renderAdmin(app, brand) {
 }
 
 function loginView(app) {
-  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">PESO!</a><a href="#top" class="btn btn--sm">الموقع</a></nav>
+  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><a href="#top" class="btn btn--sm">الموقع</a></nav>
   <div class="acwrap narrow"><div class="pcard"><div class="pcard__h yellow"><h2>لوحة التحكم</h2><span class="sticker s4 mono" dir="ltr">ADMIN</span></div>
   <form class="form" id="lform"><label class="field"><span>Email</span><input name="email" type="email" dir="ltr" class="mono" autocomplete="username" required /></label>
   <label class="field"><span>Password</span><input name="password" type="password" dir="ltr" class="mono" autocomplete="current-password" required /></label>
@@ -50,7 +50,7 @@ const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option 
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
 
 async function shell(app) {
-  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">PESO!</a><div class="navr"><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
+  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
   <div class="acwrap wide"><div class="tabs" id="tabs">${TABS.map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
   <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>`;
   const pane = document.getElementById('pane');

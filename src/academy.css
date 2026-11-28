@@ -54,3 +54,11 @@
 @media(max-width:860px){.kpis{grid-template-columns:1fr 1fr}.two2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.hello{flex-direction:column-reverse;align-items:flex-start}.stats3{grid-template-columns:1fr}.gr{grid-template-columns:1fr}.ac-mode .years{grid-template-columns:1fr}.pcard__h h2{font-size:24px}.item__h b{font-size:18px}.kpi b{font-size:30px}}
 .toolbar #q{background:#fffbe9;border:3px solid #111;border-radius:12px;color:#111;font:700 16px Cairo;padding:10px 14px}
+
+.wm{display:inline-flex;align-items:center;gap:5px;direction:ltr;font:700 1em 'Space Mono',monospace;letter-spacing:0;line-height:1;vertical-align:middle}
+.wm b{background:#111;color:#ffd60a;padding:.18em .45em;border-radius:.3em;border:.12em solid #111;font-weight:700}
+.wm i{font-style:normal;background:#ff3d8b;color:#111;padding:.18em .45em;border-radius:.3em;border:.12em solid #111;transform:rotate(-4deg);box-shadow:.1em .1em 0 #111;font-weight:700}
+.bnav .logo{font-size:24px;display:flex;align-items:center;gap:10px}.logo .by{font:700 11px 'Space Mono';letter-spacing:2px;opacity:.7;text-transform:uppercase}
+.footer .wm{font-size:15px}.footer small{opacity:.75}
+.ic-brand .wm{font-size:30px}.ic-brand .wm b{background:#111;color:#ffd60a}.ic-brand small{letter-spacing:3px}
+@media(max-width:560px){.bnav .logo{font-size:19px}.logo .by{display:none}}
