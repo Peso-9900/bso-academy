@@ -124,3 +124,61 @@ pre.code{background:#111;color:#a6f21b;border-radius:12px;padding:14px;overflow-
 .cert__seal{width:110px;height:110px;min-width:110px!important;border-radius:50%;background:#a6f21b;border:5px solid #111;box-shadow:5px 5px 0 #111;display:grid!important;place-items:center;font:900 54px 'Cairo'}
 .cert__serial{position:relative;text-align:center;background:#111;color:#ffd60a;font:700 14px 'Space Mono',monospace;letter-spacing:5px;padding:12px;direction:ltr}
 .rbox .rowact{display:flex;gap:8px;flex-wrap:wrap}.rbox .btn{white-space:nowrap;min-width:max-content}
+
+/* ===== v3: controls, install, dark mode, code studio, path ===== */
+.ctl{display:inline-flex;gap:6px}
+.ctl__b{font:900 14px 'Space Mono','Cairo';min-width:38px;height:38px;padding:0 8px;background:#fff;color:#111;border:3px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;cursor:pointer;line-height:1}
+.ctl__b:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.installbtn{background:#a6f21b!important}
+.installcard{display:flex;align-items:center;gap:16px;padding:14px 18px;margin:18px auto;background:#a6f21b;max-width:980px;flex-wrap:wrap}
+.installcard img{border-radius:16px;border:3px solid #111;flex:0 0 auto}.installcard div{flex:1;min-width:160px}.installcard b{font-size:19px;font-weight:900}.installcard p{font-weight:700;font-size:14px;margin:2px 0 0}
+.inst{text-align:start;margin:14px 0;padding-inline-start:22px;font-weight:700;line-height:1.9}
+.onboard{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#9ec5ff;margin-bottom:18px}.onboard div{flex:1;min-width:200px}.onboard b{font-size:18px}
+.btn--ok{background:#a6f21b!important}.btn--pink{background:#ff3d8b!important}
+@media(max-width:560px){.navbook,.navinst{display:none!important}nav.bnav .ctl__b{min-width:34px;height:34px;font-size:13px;padding:0 6px}nav.bnav .ctl{gap:4px}}
+/* path */
+.path-hero{display:flex;gap:18px;align-items:center;background:#ffd60a;margin-bottom:18px}.path-hero h3{margin:0 0 4px}
+.hint-card{background:#9ec5ff;margin-bottom:16px}.hint-card p{margin:4px 0 0;font-weight:700}
+.stages{display:flex;flex-direction:column;gap:12px}
+.stage{border:4px solid #111;border-radius:16px;background:#fff;box-shadow:5px 5px 0 #111;overflow:hidden}
+.stage.cur{background:#fffbe9;box-shadow:5px 5px 0 #ff3d8b}.stage.done{background:#e9ffc6}
+.stage summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}.stage summary::-webkit-details-marker{display:none}
+.stage__n{min-width:34px;height:34px;border-radius:50%;background:#111;color:#ffd60a;display:grid;place-items:center;font:700 15px 'Space Mono'}.stage.done .stage__n{background:#a6f21b;color:#111;border:3px solid #111}
+.stage__t{flex:1;line-height:1.4}.stage__b{padding:4px 16px 16px;border-top:3px dashed #111}.stage__b ol{padding-inline-start:22px;line-height:1.9;font-weight:600}
+.stage__ex{margin:12px 0;display:flex;flex-direction:column;gap:6px}
+.exchip{font:800 14px 'Cairo';text-align:start;background:#fff;color:#111;border:3px solid #111;border-radius:12px;padding:6px 12px;cursor:pointer;box-shadow:2px 2px 0 #111}.exchip.ok{background:#d9ffa0}.exchip.sel{background:#ffd60a}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.badge{border:3px solid #111;border-radius:16px;padding:12px;background:#eee;text-align:center;display:flex;flex-direction:column;gap:4px;filter:grayscale(1);opacity:.7}.badge.on{background:#ffd60a;filter:none;opacity:1;box-shadow:4px 4px 0 #111}
+.badge__i{font-size:34px}.badge b{font-weight:900}.badge small{font-weight:600;font-size:12px;line-height:1.4}
+/* code studio */
+.cs{display:flex;flex-direction:column;gap:12px}
+.cs-exlist b{display:block;margin-bottom:6px}.cs-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px}.cs-chips .exchip{white-space:nowrap;flex:0 0 auto}
+.cs-card{background:#fffbe9;padding:14px}.cs-card.ok{background:#e9ffc6}.cs-card__h{display:flex;justify-content:space-between;align-items:center;gap:8px}.cs-card p{margin:6px 0;font-weight:600}
+.cs-ex1{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:6px 0}.cs-ex1 pre{margin:2px 0 0;background:#111;color:#a6f21b;padding:8px 10px;border-radius:10px;font:600 13px/1.5 'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-all;max-height:140px;overflow:auto}
+.hintd summary{cursor:pointer;font-weight:800;margin:6px 0}.okmsg{color:#1a7f00;font-weight:800}
+.cs-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cs-top select{font:800 15px 'Cairo';border:3px solid #111;border-radius:12px;padding:8px 12px;background:#fff;color:#111;max-width:100%}
+.cs-top .btn small{opacity:.6;font-size:10px;margin-inline-start:4px}
+.cs-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:820px){.cs-main{grid-template-columns:minmax(0,1fr)}.cs-top .btn small{display:none}}
+.codebox{border:4px solid #111;border-radius:14px;background:#0f1117;color:#f8f8f2;box-shadow:5px 5px 0 #111;overflow:hidden}
+.cs-ed{height:clamp(300px,52vh,520px)}.cs-ed .cm-editor{height:100%}
+.cs-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cs-lbl{font-weight:900;font-size:14px}
+.cs-in{width:100%;font:600 14px 'JetBrains Mono',monospace;padding:10px;resize:vertical;color:#f8f8f2;min-height:70px}
+.cs-out{margin:0;padding:12px;min-height:160px;max-height:320px;overflow:auto;font:600 14px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-word;text-align:left;color:#a6f21b}
+.cs-err{color:#ff6b6b}.cs-web{width:100%;height:320px;background:#fff}
+.tres{border:3px solid #111;border-radius:12px;padding:8px 12px;margin-top:8px;background:#fff}.tres.ok{background:#d9ffa0}.tres.no{background:#ffd0e3}
+.winmsg{background:#a6f21b;border:3px solid #111;border-radius:12px;padding:10px 14px;font-weight:900;font-size:18px;text-align:center;animation:pop .4s}
+@keyframes pop{from{transform:scale(.8)}to{transform:scale(1)}}
+.cs-foot{font-size:12.5px;line-height:1.7}
+/* English / LTR */
+html[data-lang=en] body{font-family:'Cairo','Space Grotesk',sans-serif}
+html[data-lang=en] .tabs{direction:ltr}
+/* dark mode: invert the whole UI, then restore things that must keep their real colours */
+html[data-mode=dark]{filter:invert(1) hue-rotate(180deg) saturate(.9) brightness(.96);background:#fff}
+html[data-mode=dark] img,html[data-mode=dark] video,html[data-mode=dark] canvas,html[data-mode=dark] .codebox,html[data-mode=dark] .cardscale,html[data-mode=dark] .cert,html[data-mode=dark] .certhost,html[data-mode=dark] .pvtag,html[data-mode=dark] .ic-qr,html[data-mode=dark] .bwin,html[data-mode=dark] .sticker,html[data-mode=dark] pre.code{filter:invert(1) hue-rotate(180deg)}
+html[data-mode=dark] .codebox *,html[data-mode=dark] .cardscale *{filter:none}
+.stage__b pre.code{max-width:100%;overflow-x:auto;white-space:pre;direction:ltr;text-align:left}
+.stage__b .rowact,.cs .rowact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.stage__b .rowact .btn{white-space:normal;flex:1 1 140px}

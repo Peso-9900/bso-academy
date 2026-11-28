@@ -2,11 +2,12 @@ import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-700.css';
 import './brutal.css';
 import { typeInto } from '../fx.js';
+import { controls, installBtn } from '../pwa.js';
 export default {
   brand: '<span class="wm"><b>CODE</b><i>BOY</i></span><small>BY PESO</small>',
   init() { typeInto('typed', 'console.log("هلا!")', 90); },
   landing: () => `
-  <nav class="bnav"><a class="logo" href="#top"><span class="wm"><b>CODE</b><i>BOY</i></span><small class="by">by PESO</small></a><div class="navr"><a href="#/courses" class="btn btn--sm navcourses">الكورسات</a><a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm">احجز</a></div></nav>
+  <nav class="bnav"><a class="logo" href="#top"><span class="wm"><b>CODE</b><i>BOY</i></span><small class="by">by PESO</small></a><div class="navr"><a href="#/courses" class="btn btn--sm navcourses">الكورسات</a>${installBtn("btn btn--sm navinst")}${controls()}<a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm navbook">احجز</a></div></nav>
   <div class="strip mono" dir="ltr"><div><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span></div></div>
   <header class="bhero" id="top">
     <div class="bhero__t">

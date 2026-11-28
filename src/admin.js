@@ -106,7 +106,7 @@ function loginView(app) {
 }
 
 async function loadAll() {
-  const [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt] = await Promise.all([
+  const [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp] = await Promise.all([
     sb.from('bookings').select('id,code,grade,seq,full_name,phone,guardian_phone,created_at,mode,last_login,admin_note,chat_muted').order('seq', { ascending: false }),
     sb.from('materials').select('*').order('created_at', { ascending: false }),
     sb.from('tasks').select('*').order('created_at', { ascending: false }),
@@ -122,21 +122,24 @@ async function loadAll() {
     sb.from('site_settings').select('*'),
     sb.from('chat_messages').select('*').order('created_at', { ascending: false }).limit(200),
     sb.rpc('admin_points'),
+    sb.from('exercises').select('*').order('stage').order('sort'),
+    sb.from('exercise_progress').select('booking_id,exercise_id,lang,passed_at'),
+    sb.from('roadmap_progress').select('*'),
   ]);
-  const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt].find((x) => x.error);
+  const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp].find((x) => x.error);
   if (err) return err.error;
   const settings = {}; st.data.forEach((x) => { settings[x.key] = x.value; });
-  Object.assign(S, { rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data, quizzes: qz.data, qa: qa.data, kb: kb.data, sess: se.data, certs: ce.data, settings, chat: ch.data, pts: pt.data });
+  Object.assign(S, { rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data, quizzes: qz.data, qa: qa.data, kb: kb.data, sess: se.data, certs: ce.data, settings, chat: ch.data, pts: pt.data, exs: ex.data, exp: ep.data, rmp: rp.data });
   return null;
 }
 
-const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ann', 'الإعلانات'], ['att', 'الحضور'], ['site', 'الموقع']];
+const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['att', 'الحضور'], ['site', 'الموقع']];
 const grpOpts = (v = 'all') => ['all', 'A', 'B'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'كل المجموعات', A: 'A · أولى', B: 'B · تانية' }[g]}</option>`).join('');
 const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'سنتر + أونلاين', center: 'سنتر بس', online: 'أونلاين بس' }[g]}</option>`).join('');
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
 
 async function shell(app) {
-  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
+  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="backup">💾 نسخة احتياطية</button><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
   <div class="acwrap wide"><div class="tabs" id="tabs">${TABS.map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
   <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>
   <div class="modal" id="rmodal" hidden><div class="modal__box rbox"><button class="modal__x" id="rx">×</button><div class="pcard pad" id="rbody"></div></div></div>`;
@@ -149,6 +152,7 @@ async function shell(app) {
   document.getElementById('refresh').onclick = reload;
   document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); loginView(app); };
   document.getElementById('mx').onclick = () => { document.getElementById('modal').hidden = true; };
+  document.getElementById('backup').onclick = doBackup;
   document.getElementById('rx').onclick = () => { document.getElementById('rmodal').hidden = true; };
   document.getElementById('rmodal').onclick = (e) => { if (e.target.id === 'rmodal') e.currentTarget.hidden = true; };
   document.getElementById('modal').onclick = (e) => { if (e.target.id === 'modal') e.currentTarget.hidden = true; };
@@ -170,6 +174,7 @@ async function shell(app) {
     else if (d.att) { const [id, st] = d.att.split('|'); const ex = S.att.find((x) => x.booking_id === id && x.day === S.day); const p = ex && ex.status === st ? sb.from('attendance').delete().eq('id', ex.id) : sb.from('attendance').upsert({ booking_id: id, day: S.day, status: st }, { onConflict: 'booking_id,day' }); guard(p); }
     else if (d.attall) { const list = S.rows.filter((r) => !S.agrade || r.grade === S.agrade); guard(sb.from('attendance').upsert(list.map((r) => ({ booking_id: r.id, day: S.day, status: 'present' })), { onConflict: 'booking_id,day' }), 'الكل حاضر'); }
     else if (d.delquiz) { if (confirm('حذف الكويز ونتايجه؟')) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
+    else if (d.delex) { if (confirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟')) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
     else if (d.delkb) guard(sb.from('kb_items').delete().eq('id', d.delkb), 'اتحذف');
     else if (d.delcls) guard(sb.from('class_sessions').delete().eq('id', d.delcls), 'اتحذف');
     else if (d.delchat) guard(sb.from('chat_messages').delete().eq('id', d.delchat), 'اتحذفت');
@@ -220,6 +225,11 @@ async function shell(app) {
         if (errs.length) return toast(errs[0], true);
         if (!qs.length) return toast('اكتب سؤال واحد على الأقل', true);
         await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs }), `اتنشر ✓ (${qs.length} سؤال)`);
+      } else if (f.id === 'fex') {
+        const { tests, errs } = parseTests(f.tests.value); if (errs.length) return toast(errs[0], true); if (!tests.length) return toast('اكتب اختبار واحد على الأقل', true);
+        const langs = ['python', 'javascript'].filter((l) => f['l_' + l].checked); if (!langs.length) return toast('اختار لغة واحدة على الأقل', true);
+        const starter = {}; if (f.sp.value.trim()) starter.python = f.sp.value; if (f.sj.value.trim()) starter.javascript = f.sj.value;
+        await guard(sb.from('exercises').insert({ title: f.title.value.trim(), stage: +f.stage.value, pts: +f.pts.value || 10, body: f.body.value.trim(), hint: f.hint.value.trim(), langs, starter, tests, grp: f.grp.value, mode: f.mode.value, sort: 50 }), 'اتضاف التمرين ✓');
       } else if (f.id === 'fkb') {
         const kind = f.kind.value;
         if (kind === 'snippet' && !f.code.value.trim()) return toast('حط الكود', true);
@@ -390,5 +400,55 @@ Object.assign(V, {
     <label class="field"><span>الأسعار (الباقة | السعر | ملاحظة)</span><textarea name="prices" rows="3">${esc(L(p.prices, (c) => `${c.label} | ${c.price} | ${c.note}`))}</textarea></label>
     <label class="field"><span>أسئلة شائعة (سؤال | إجابة)</span><textarea name="faq" rows="3">${esc(L(p.faq, (c) => `${c.q} | ${c.a}`))}</textarea></label>
     <button class="btn btn--block" type="submit">حفظ ونشر</button></form></div>`;
+  },
+});
+
+
+function parseTests(txt) {
+  const tests = [], errs = [];
+  txt.split(/\n-{3,}\s*\n/).map((x) => x.trim()).filter(Boolean).forEach((blk, i) => {
+    const k = blk.split('\n'); const idx = k.findIndex((l) => l.trim() === '=>');
+    if (idx < 0) { errs.push(`الاختبار ${i + 1}: ناقص سطر => (فوقه المدخلات وتحته الناتج)`); return; }
+    const out = k.slice(idx + 1).join('\n').trim(); if (!out) { errs.push(`الاختبار ${i + 1}: الناتج المتوقع فاضي`); return; }
+    tests.push({ input: k.slice(0, idx).join('\n'), output: out });
+  });
+  return { tests, errs };
+}
+const BK = ['bookings', 'materials', 'material_done', 'tasks', 'submissions', 'announcements', 'attendance', 'quizzes', 'quiz_attempts', 'kb_items', 'class_sessions', 'certificates', 'site_settings', 'chat_messages', 'exercises', 'exercise_progress', 'roadmap_progress'];
+async function doBackup() {
+  const btn = document.getElementById('backup'); const old = btn.textContent; btn.disabled = true; btn.textContent = 'بيجهّز...';
+  try {
+    const out = { app: 'code-boy', exported_at: new Date().toISOString(), tables: {} };
+    for (const t of BK) {
+      let all = [], from = 0;
+      for (;;) { const { data, error } = await sb.from(t).select('*').range(from, from + 999); if (error) throw new Error(t + ': ' + error.message); all = all.concat(data); if (data.length < 1000) break; from += 1000; }
+      out.tables[t] = all;
+    }
+    const day = new Date().toISOString().slice(0, 10);
+    const dl = (name, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+    dl(`codeboy-backup-${day}.json`, new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+    const cols = ['code', 'grade', 'full_name', 'phone', 'guardian_phone', 'mode', 'created_at'];
+    const csv = '\ufeff' + [cols.join(',')].concat(out.tables.bookings.map((r) => cols.map((c) => '"' + String(r[c] ?? '').replace(/"/g, '""') + '"').join(','))).join('\n');
+    setTimeout(() => dl(`codeboy-students-${day}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' })), 600);
+    toast(`تم ✓ اتحفظ ${Object.values(out.tables).reduce((a, x) => a + x.length, 0)} سجل (ملف JSON وملف طلاب CSV)`);
+  } catch (e) { toast('النسخة الاحتياطية فشلت: ' + e.message, true); }
+  btn.disabled = false; btn.textContent = old;
+}
+Object.assign(V, {
+  ex() {
+    const stat = (e) => S.exp.filter((p) => p.exercise_id === e.id).length;
+    return `<div class="two2"><form class="pcard pad form" id="fex"><h3>تمرين كود جديد (بيتصحح لوحده)</h3>
+    <label class="field"><span>عنوان التمرين</span><input name="title" required /></label>
+    <div class="two"><label class="field"><span>المرحلة</span><select name="stage">${[[1, '١ أول كود'], [2, '٢ متغيرات'], [3, '٣ شروط'], [4, '٤ تكرار'], [5, '٥ دوال ونصوص'], [6, '٦ مشروع']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label><label class="field"><span>النقاط</span><input name="pts" type="number" value="10" min="1" dir="ltr" class="mono" /></label></div>
+    <label class="field"><span>المطلوب (شرح للطالب)</span><textarea name="body" rows="3" required></textarea></label>
+    <label class="field"><span>تلميح (اختياري)</span><input name="hint" /></label>
+    <div class="two"><label class="chk"><input type="checkbox" name="l_python" checked /> <span>Python</span></label><label class="chk"><input type="checkbox" name="l_javascript" checked /> <span>JavaScript</span></label></div>
+    <label class="field"><span>كود البداية بايثون (اختياري)</span><textarea name="sp" rows="3" dir="ltr" class="mono"></textarea></label>
+    <label class="field"><span>كود البداية جافاسكريبت (اختياري)</span><textarea name="sj" rows="3" dir="ltr" class="mono"></textarea></label>
+    <label class="field"><span>الاختبارات</span><textarea name="tests" rows="7" dir="ltr" class="mono" required placeholder="2\n3\n=>\n5\n---\n10\n-4\n=>\n6"></textarea></label>
+    <p class="dim">كل اختبار: المدخلات (كل قيمة في سطر) ثم سطر فيه => ثم الناتج المتوقع. اختبارين بيفصل بينهم سطر ---. لو مفيش مدخلات سيب فوق => فاضي.</p>
+    <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
+    <button class="btn btn--block" type="submit">إضافة التمرين</button></form>
+    <div><p class="dim">فيه ${S.exs.length} تمرين جاهز (اتضافوا تلقائي). الطلاب بيحلّوهم من تاب "محرر الكود" وبياخدوا نقط لما الحل يطلع صح.</p>${S.exs.map((e) => `<article class="item"><div class="item__h"><b>🎯 ${esc(e.title)}</b><span class="sticker mono" dir="ltr">S${e.stage} · ${esc(tag(e.grp, e.mode))}</span></div><p class="dim">${e.tests.length} اختبار · ${e.pts} نقطة · حلّه ${stat(e)} طالب</p><div class="rowact"><button class="btn btn--sm red" data-delex="${e.id}">🗑</button></div></article>`).join('') || '<p class="empty">مفيش تمارين.</p>'}</div></div>`;
   },
 });

@@ -1,13 +1,15 @@
 import { sb } from './supabase.js';
 import { WM, esc, bannerHTML } from './ui.js';
+import { controls } from './pwa.js';
+import { t } from './i18n.js';
 
 export async function renderCourses(app) {
   document.body.classList.add('ac-mode');
-  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm">احجز</a></div></nav><div class="acwrap"><p class="empty">جاري التحميل...</p></div>`;
+  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr">${controls()}<a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm navbook">احجز</a></div></nav><div class="acwrap"><p class="empty">جاري التحميل...</p></div>`;
   const { data } = await sb.rpc('public_info');
   const p = (data && data.public) || {};
   const sec = (t, body) => body ? `<h3 class="sec">${t}</h3>${body}` : '';
-  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm">احجز</a></div></nav>${bannerHTML(data && data.banner)}
+  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr">${controls()}<a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm navbook">احجز</a></div></nav>${bannerHTML(data && data.banner)}
   <div class="acwrap">
     <section class="hello pcard"><div><span class="mono dim" dir="ltr">CODE BOY · COURSES</span><h1>الكورسات والمواعيد</h1>${p.about ? `<p class="prewrap">${esc(p.about)}</p>` : ''}</div></section>
     ${sec('الكورسات', (p.courses || []).length ? `<div class="cgrid">${p.courses.map((c, i) => `<article class="item cc c${i % 4}"><b>${esc(c.title)}</b><p>${esc(c.desc)}</p>${c.meta ? `<span class="sticker mono">${esc(c.meta)}</span>` : ''}</article>`).join('')}</div>` : '')}
