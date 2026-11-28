@@ -7,8 +7,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export const SIZES = { land: [856, 540], port: [540, 860] };
 
 export function qrPayload(b) {
-  const d = new Date(b.created_at).toISOString().slice(0, 10);
-  return ['BSO CODE ACADEMY', 'Code: ' + b.code, 'Name: ' + (b.full_name || b.name), 'Year: ' + GRADE_LABEL[b.grade], 'Phone: ' + b.phone, 'Guardian: ' + b.guardian_phone, 'Booked: ' + d].join('\n');
+  return ['BSO CODE ACADEMY', 'Code: ' + b.code, 'Name: ' + (b.full_name || b.name)].join('\n');
 }
 
 const HEART = '<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8 3.4 4.5 7 4.5c2 0 3.6 1 5 3 1.4-2 3-3 5-3 3.6 0 6 3.5 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg>';
