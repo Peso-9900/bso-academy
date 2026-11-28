@@ -131,3 +131,4 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-grad
  .win__body{min-height:270px}.stats{gap:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.pvtag{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:99;font-size:11px;letter-spacing:1.5px;padding:6px 14px;border-radius:99px;background:rgba(0,0,0,.75);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(8px);white-space:nowrap;pointer-events:none}
