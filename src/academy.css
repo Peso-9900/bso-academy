@@ -307,3 +307,6 @@ html[data-lang=en] .tabs{direction:ltr}
 .ico{vertical-align:-.2em;flex:none}.ti .ico{width:1.3em;height:1.3em}
 .tile .ti .ico{width:30px;height:30px}
 #bbar button .ti .ico{width:24px;height:24px}
+.rchart{width:100%;height:auto;max-height:200px}
+.pbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.pbar input{flex:1 1 180px;min-width:0;border:3px solid #111;border-radius:12px;padding:8px 12px;font:inherit;background:#fff}
+.chips{display:flex;gap:6px}.chip{border:3px solid #111;border-radius:99px;background:#fff;padding:5px 14px;font:800 14px 'Cairo';cursor:pointer}.chip.on{background:#ffd60a}

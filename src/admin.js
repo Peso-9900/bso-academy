@@ -129,7 +129,7 @@ async function loadAll() {
     sb.from('exercise_progress').select('booking_id,exercise_id,lang,passed_at'),
     sb.from('roadmap_progress').select('*'),
     sb.from('quiz_subs').select('*'),
-    sb.from('payments').select('id,status,amount,created_at'),
+    sb.from('payments').select('id,status,amount,created_at,booking_id'),
   ]);
   const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp, qsub, pys].find((x) => x.error);
   if (err) return err.error;
@@ -325,11 +325,12 @@ const V = {
   stu() {
     const t = S.q.trim().toLowerCase();
     const list = S.rows.filter((r) => (!S.grade || r.grade === S.grade) && (!S.mode || r.mode === S.mode) && (!t || [r.full_name, r.phone, r.guardian_phone, r.code].join(' ').toLowerCase().includes(t)));
+    const payB = (id) => { const ps = (S.pys || []).filter((x) => x.booking_id === id); return ps.some((x) => x.status === 'approved') ? '<span class="pill st-approved">مدفوع</span>' : ps.some((x) => x.status === 'pending') ? '<span class="pill st-pending">مستني</span>' : '<span class="dim">-</span>'; };
     const seg = (key, cur, items) => `<div class="seg">${items.map(([v, l]) => `<button data-${key}="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     const prog = (id) => { const dn = S.done.filter((x) => x.booking_id === id).length; const sn = S.subs.filter((x) => x.booking_id === id).length; return `${dn}م · ${sn}ت`; };
     return `<div class="toolbar"><input id="q" placeholder="ابحث بالاسم أو الرقم أو الكود..." value="${esc(S.q)}" />${seg('fg', S.grade, [['', 'الكل'], ['A', 'A'], ['B', 'B']])}${seg('fm', S.mode, [['', 'الكل'], ['center', 'سنتر'], ['online', 'أونلاين']])}<button class="btn btn--sm" data-csv="1">⬇ CSV</button></div>
     <p class="dim">${list.length} طالب</p>
-    <div class="tablewrap"><table class="tbl"><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>تليفونه</th><th>ولي الأمر</th><th>تقدمه</th><th>آخر دخول</th><th></th></tr></thead><tbody>${list.map((r) => `<tr><td><span class="code mono">${esc(r.code)}</span></td><td>${esc(r.full_name)}</td><td><select data-mode="${r.id}"><option value="center" ${r.mode === 'center' ? 'selected' : ''}>سنتر</option><option value="online" ${r.mode === 'online' ? 'selected' : ''}>أونلاين</option></select></td><td class="mono" dir="ltr">${esc(r.phone)}</td><td class="mono" dir="ltr">${esc(r.guardian_phone)}</td><td class="mono">${prog(r.id)}</td><td class="dim">${r.last_login ? fmtD(r.last_login) : '-'}</td><td class="rowact"><button class="btn btn--sm" data-card="${r.id}">كارت</button><button class="btn btn--sm red" data-del="${r.id}">🗑</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">مفيش طلاب.</td></tr>'}</tbody></table></div>`;
+    <div class="tablewrap"><table class="tbl"><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>تليفونه</th><th>ولي الأمر</th><th>الدفع</th><th>تقدمه</th><th>آخر دخول</th><th></th></tr></thead><tbody>${list.map((r) => `<tr><td><span class="code mono">${esc(r.code)}</span></td><td>${esc(r.full_name)}</td><td><select data-mode="${r.id}"><option value="center" ${r.mode === 'center' ? 'selected' : ''}>سنتر</option><option value="online" ${r.mode === 'online' ? 'selected' : ''}>أونلاين</option></select></td><td class="mono" dir="ltr">${esc(r.phone)}</td><td class="mono" dir="ltr">${esc(r.guardian_phone)}</td><td>${payB(r.id)}</td><td class="mono">${prog(r.id)}</td><td class="dim">${r.last_login ? fmtD(r.last_login) : '-'}</td><td class="rowact"><button class="btn btn--sm" data-card="${r.id}">كارت</button><button class="btn btn--sm red" data-del="${r.id}">🗑</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">مفيش طلاب.</td></tr>'}</tbody></table></div>`;
   },
   mat() {
     return `<div class="two2"><form class="pcard pad form" id="fmat"><h3>إضافة محتوى</h3>
