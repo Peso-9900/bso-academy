@@ -78,7 +78,7 @@ export async function mountAdmin(tab, pane, tabNow) {
   const draw = async () => {
     if (tabNow() !== tab) return;
     if (tab === 'proj') {
-      const { data, error } = await sb.from('projects').select('*, bookings(full_name,code,grade)').order('created_at', { ascending: false });
+      const { data, error } = await sb.from('projects').select('*, bookings!projects_booking_id_fkey(full_name,code,grade)').order('created_at', { ascending: false });
       if (error) { pane.innerHTML = `<p class="empty">${esc(error.message)}</p>`; return; }
       const pend = data.filter((p) => p.status === 'pending').length;
       pane.innerHTML = `<div class="pcard pad"><h3>🚀 معرض المشاريع</h3><p class="dim">مشاريع الطلاب مش بتظهر للعامة غير بعد موافقتك. ${pend ? `<b>${pend} مستني مراجعة</b>` : 'مفيش حاجة مستنية.'} · المعرض العام: <a class="ul" href="#/showcase" target="_blank">#/showcase</a></p></div>
@@ -87,7 +87,7 @@ export async function mountAdmin(tab, pane, tabNow) {
         <div class="rowact">${p.url ? `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(p.url))}">المشروع ↗</a>` : ''}${p.repo_url ? `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(p.repo_url))}">الكود ↗</a>` : ''}
         ${p.status !== 'approved' ? `<button class="btn btn--sm" data-ps="${p.id}|approved">✅ انشر</button>` : `<button class="btn btn--sm" data-ps="${p.id}|hidden">إخفاء</button><button class="btn btn--sm" data-pf="${p.id}|${!p.featured}">${p.featured ? 'شيل التمييز' : '⭐ ميّز'}</button>`}<button class="btn btn--sm red" data-pd="${p.id}">🗑</button></div></article>`).join('') || '<p class="empty">لسه مفيش مشاريع من الطلاب.</p>'}`;
     } else {
-      const { data, error } = await sb.from('forum_posts').select('*, bookings(full_name,code)').order('created_at', { ascending: true });
+      const { data, error } = await sb.from('forum_posts').select('*, bookings!forum_posts_booking_id_fkey(full_name,code)').order('created_at', { ascending: true });
       if (error) { pane.innerHTML = `<p class="empty">${esc(error.message)}</p>`; return; }
       const th = data.filter((p) => !p.parent_id).reverse(); const rep = (id) => data.filter((r) => r.parent_id === id);
       const who = (p) => p.booking_id ? `${esc(p.bookings?.full_name || '')} (${esc(p.bookings?.code || '')})` : '👑 Peso';
