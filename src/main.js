@@ -12,7 +12,7 @@ import { renderAdmin } from './admin.js';
 import { renderBooking, PREVIEW } from './core.js';
 
 const app = document.getElementById('app');
-const THEME = import.meta.env.VITE_THEME || 'classic';
+const THEME = import.meta.env.VITE_THEME || 'brutal';
 let theme = null; let view = '';
 
 async function route() {

@@ -1,6 +1,6 @@
 import { sb } from './supabase.js';
 import { mountResponsiveCard, downloadCard, GRADE_LABEL } from './card.js';
-const BRAND = '<span class="lt">&lt;</span>BSO<span class="lt">/&gt;</span><small>CODE ACADEMY</small>';
+const BRAND = '<span class="lt">&lt;</span>PESO<span class="lt">/&gt;</span><small>CODE ACADEMY</small>';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let timer = null;
@@ -17,7 +17,7 @@ function loginView(app) {
   app.innerHTML = `
   <div class="login">
     <form class="login__box" id="lform">
-      <div class="logo logo--big"><span class="lt">&lt;</span>BSO<span class="lt">/&gt;</span></div>
+      <div class="logo logo--big"><span class="lt">&lt;</span>PESO<span class="lt">/&gt;</span></div>
       <p class="mono dim" dir="ltr">// admin access only</p>
       <label class="field"><span>Email</span><input name="email" type="email" dir="ltr" class="mono" autocomplete="username" required /></label>
       <label class="field"><span>Password</span><input name="password" type="password" dir="ltr" class="mono" autocomplete="current-password" required /></label>
@@ -40,7 +40,7 @@ async function dashView(app) {
   app.innerHTML = `
   <div class="dash">
     <header class="dash__top">
-      <div class="logo"><span class="lt">&lt;</span>BSO<span class="lt">/&gt;</span> <small class="mono dim">control panel</small></div>
+      <div class="logo"><span class="lt">&lt;</span>PESO<span class="lt">/&gt;</span> <small class="mono dim">control panel</small></div>
       <div class="dash__actions"><button class="btn btn--ghost btn--sm" id="refresh">⟳ تحديث</button><button class="btn btn--ghost btn--sm" id="csv">⬇ CSV</button><button class="btn btn--ghost btn--sm" id="logout">خروج</button></div>
     </header>
     <section class="kpis" id="kpis"></section>
@@ -78,7 +78,7 @@ async function dashView(app) {
     const head = ['code', 'name', 'year', 'phone', 'guardian_phone', 'booked_at'];
     const lines = [head.join(',')].concat(rows.map((r) => [r.code, r.full_name, GRADE_LABEL[r.grade], r.phone, r.guardian_phone, r.created_at].map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bso-bookings.csv'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'peso-bookings.csv'; a.click();
   };
   tb.onclick = async (e) => {
     const btn = e.target.closest('button'); if (!btn) return;

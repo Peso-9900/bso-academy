@@ -3,10 +3,10 @@ import '@fontsource/space-mono/latin-700.css';
 import './brutal.css';
 import { typeInto } from '../fx.js';
 export default {
-  brand: 'BSO<span class="lt">!</span><small>CODE CLUB</small>',
+  brand: 'PESO<span class="lt">!</span><small>CODE CLUB</small>',
   init() { typeInto('typed', 'console.log("هلا!")', 90); },
   landing: () => `
-  <nav class="bnav"><a class="logo" href="#top">BSO!</a><a href="#book" class="btn btn--sm">احجز</a></nav>
+  <nav class="bnav"><a class="logo" href="#top">PESO!</a><a href="#book" class="btn btn--sm">احجز</a></nav>
   <div class="strip mono" dir="ltr"><div><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span></div></div>
   <header class="bhero" id="top">
     <div class="bhero__t">
@@ -28,5 +28,5 @@ export default {
   <section class="section book" id="book">
     <div class="bform"><div class="bform__head"><h2>احجز مكانك!</h2><span class="sticker s4 mono" dir="ltr">3 STEPS</span></div><div id="bookwrap"></div></div>
   </section>
-  <footer class="footer mono" dir="ltr"><span>BSO! Code Club</span><span>Built with ♥ and a lot of code</span></footer>`,
+  <footer class="footer mono" dir="ltr"><span>PESO! Code Club</span><span>Built with ♥ and a lot of code</span></footer>`,
 };
