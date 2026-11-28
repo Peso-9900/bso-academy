@@ -124,7 +124,7 @@ export async function mountAdmin(tab, pane, tabNow) {
 export async function renderShowcase(app) {
   document.body.classList.add('ac-mode');
   app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr">${installBtn('btn btn--sm navinst')}${controls()}<a href="#top" class="btn btn--sm">الرئيسية</a><a href="#/student" class="btn btn--sm navbook">دخول الطلاب</a></div></nav>
-  <div class="acwrap"><header class="shead"><span class="sticker s4 mono" dir="ltr">SHOWCASE</span><h1>مشاريع طلاب كود بوي</h1><p class="dim">حاجات اتبنت بإيد طلابنا من الصفر. 🔥</p></header><div id="shgrid" class="shgrid"><p class="empty">جاري التحميل...</p></div>
+  <div class="acwrap wide"><header class="shead"><span class="sticker s4 mono" dir="ltr">SHOWCASE</span><h1>مشاريع طلاب كود بوي</h1><p class="dim">حاجات اتبنت بإيد طلابنا من الصفر. 🔥</p></header><div id="shgrid" class="shgrid"><p class="empty">جاري التحميل...</p></div>
   <div class="pcard pad cta"><h3>عايز مشروعك يبقى هنا؟</h3><a class="btn" href="#book">احجز مكانك</a></div></div>`;
   const { data } = await sb.rpc('public_showcase');
   document.getElementById('shgrid').innerHTML = (data || []).map((p) => projCard(p)).join('') || '<p class="empty">المعرض بيتجهز... أول المشاريع قريب!</p>';
