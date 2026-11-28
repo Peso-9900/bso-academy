@@ -42,7 +42,7 @@ export const LANGS = [
   { id: 'ruby', label: 'Ruby', engine: 'j0', j0: 72, cm: L(ruby), ext: 'rb', starter: 'n = gets.to_i\nputs "x2 = #{n * 2}"\n' },
   { id: 'kotlin', label: 'Kotlin', engine: 'j0', j0: 111, cm: L(kotlin), ext: 'kt', starter: 'fun main() {\n    val n = readLine()!!.toInt()\n    println("x2 = ${n * 2}")\n}\n' },
   { id: 'swift', label: 'Swift', engine: 'j0', j0: 83, cm: L(swift), ext: 'swift', starter: 'let n = Int(readLine()!)!\nprint("x2 =", n * 2)\n' },
-  { id: 'typescript', label: 'TypeScript', engine: 'j0', j0: 101, cm: () => javascript({ typescript: true }), ext: 'ts', starter: 'const lines = require("fs").readFileSync(0, "utf8").split("\\n");\nconst n: number = Number(lines[0]);\nconsole.log("x2 = " + n * 2);\n' },
+  { id: 'typescript', label: 'TypeScript', engine: 'j0', j0: 101, cm: () => javascript({ typescript: true }), ext: 'ts', starter: 'declare const require: any;\nconst lines = require("fs").readFileSync(0, "utf8").split("\\n");\nconst n: number = Number(lines[0]);\nconsole.log("x2 = " + n * 2);\n' },
   { id: 'dart', label: 'Dart', engine: 'j0', j0: 90, cm: L(dart), ext: 'dart', starter: 'import "dart:io";\nvoid main() {\n  int n = int.parse(stdin.readLineSync()!);\n  print("x2 = ${n * 2}");\n}\n' },
   { id: 'lua', label: 'Lua', engine: 'j0', j0: 64, cm: L(lua), ext: 'lua', starter: 'local n = io.read("*n")\nprint("x2 = " .. n * 2)\n' },
   { id: 'r', label: 'R', engine: 'j0', j0: 99, cm: L(r), ext: 'R', starter: 'n <- as.integer(readLines("stdin", n = 1))\ncat("x2 =", n * 2, "\\n")\n' },
