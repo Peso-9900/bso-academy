@@ -25,7 +25,7 @@ let theme = null; let view = '';
 
 async function route() {
   const h = location.hash;
-  const v = h.startsWith('#/admin') && !PREVIEW ? 'admin' : h.startsWith('#/student') && !PREVIEW ? 'student' : h.startsWith('#/courses') && !PREVIEW ? 'courses' : 'landing';
+  const v = h.startsWith('#/admin') && !PREVIEW ? 'admin' : h.startsWith('#/student') && !PREVIEW ? 'student' : h.startsWith('#/courses') && !PREVIEW ? 'courses' : h.startsWith('#/showcase') && !PREVIEW ? 'showcase' : 'landing';
   if (v === view) return;
   view = v; window.scrollTo(0, 0);
   document.documentElement.dataset.theme = THEME;
@@ -33,6 +33,7 @@ async function route() {
   document.body.classList.toggle('ac-mode', v !== 'landing');
   if (v === 'admin') return renderAdmin(app, theme.brand);
   if (v === 'student') { await renderStudent(app); return initI18n(); }
+  if (v === 'showcase') { const m = await import('./community.js'); await m.renderShowcase(app); return; }
   if (v === 'courses') { await renderCourses(app); return initI18n(); }
   app.innerHTML = theme.landing();
   renderBooking(document.getElementById('bookwrap'), theme);
@@ -40,6 +41,7 @@ async function route() {
   document.querySelector('.bhero')?.insertAdjacentHTML('afterend', `<div class="acwrap" style="padding-bottom:0">${installCard()}</div>`);
   initI18n();
   if (!PREVIEW) sb.rpc('public_info').then(({ data }) => { const h = bannerHTML(data && data.banner); if (h && v === view) document.querySelector('.bnav')?.insertAdjacentHTML('afterend', h); });
+  if (!PREVIEW) sb.rpc('public_showcase').then(async ({ data }) => { if (!data || !data.length || v !== view) return; const { projCard } = await import('./community.js'); const g = document.getElementById('showpvgrid'); if (!g) return; g.innerHTML = data.slice(0, 3).map((p) => projCard(p)).join(''); document.getElementById('showpv').hidden = false; });
   if (PREVIEW) document.body.insertAdjacentHTML('beforeend', `<div class="pvtag mono" dir="ltr">DESIGN PREVIEW · ${THEME.toUpperCase()} · demo only</div>`);
 }
 registerSW(); initI18n();

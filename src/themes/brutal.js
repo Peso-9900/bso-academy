@@ -7,7 +7,7 @@ export default {
   brand: '<span class="wm"><b>CODE</b><i>BOY</i></span><small>BY PESO</small>',
   init() { typeInto('typed', 'console.log("هلا!")', 90); },
   landing: () => `
-  <nav class="bnav"><a class="logo" href="#top"><span class="wm"><b>CODE</b><i>BOY</i></span><small class="by">by PESO</small></a><div class="navr"><a href="#/courses" class="btn btn--sm navcourses">الكورسات</a>${installBtn("btn btn--sm navinst")}${controls()}<a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm navbook">احجز</a></div></nav>
+  <nav class="bnav"><a class="logo" href="#top"><span class="wm"><b>CODE</b><i>BOY</i></span><small class="by">by PESO</small></a><div class="navr"><a href="#/courses" class="btn btn--sm navcourses">الكورسات</a><a href="#/showcase" class="btn btn--sm navcourses">المشاريع</a>${installBtn("btn btn--sm navinst")}${controls()}<a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm navbook">احجز</a></div></nav>
   <div class="strip mono" dir="ltr"><div><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span></div></div>
   <header class="bhero" id="top">
     <div class="bhero__t">
@@ -26,8 +26,38 @@ export default {
     <div class="bc c2"><b class="mono">02</b><h3>اكتب بإيدك</h3><p>كل حاجة بتتطبق على طول.</p></div>
     <div class="bc c3"><b class="mono">03</b><h3>مجموعة صغيرة</h3><p>أماكن محدودة ومتابعة حقيقية.</p></div>
   </section>
+  <section class="section lp" id="features">
+    <div class="lp__h"><span class="sticker s4 mono" dir="ltr">WHY CODE BOY</span><h2>ليه <mark>كود بوي</mark>؟</h2></div>
+    <div class="lpgrid">
+      <div class="lpc"><i>💻</i><h3>محرر كود جوه الموقع</h3><p>اكتب وجرّب الكود من الموبايل أو اللابتوب من غير ما تنزّل أي حاجة.</p></div>
+      <div class="lpc"><i>🧭</i><h3>مسار من الصفر</h3><p>خطوات مترتبة وتمارين بتتصحح لوحدها، تمشي فيها بالسرعة اللي تناسبك.</p></div>
+      <div class="lpc"><i>📝</i><h3>كويزات وتاسكات</h3><p>تسليم واجبات بملفات، ودرجات وتعليق من المدرس على شغلك.</p></div>
+      <div class="lpc"><i>🎥</i><h3>سنتر أو أونلاين</h3><p>اختار اللي يريحك. لينك الحصة بيظهر لك قبلها بشوية مع عدّاد تنازلي.</p></div>
+      <div class="lpc"><i>🏆</i><h3>نقط ومتصدرين</h3><p>كل حضور ومذاكرة بياخدوا نقط، وتنافس زمايلك في مجموعتك.</p></div>
+      <div class="lpc"><i>🎓</i><h3>شهادة وتقارير</h3><p>شهادة باسمك بعد ما تخلّص، وولي الأمر يتابع تقدمك.</p></div>
+    </div>
+  </section>
+  <section class="section lp">
+    <div class="lp__h"><span class="sticker s1 mono" dir="ltr">HOW IT WORKS</span><h2>إزاي <mark class="m2">بتبدأ</mark>؟</h2></div>
+    <ol class="lpsteps"><li><b>1</b><span>احجز مكانك واختار مجموعتك (أولى أو تانية بكالوريا).</span></li><li><b>2</b><span>هتاخد كود وكارت خاص بيك تدخل بيه بوابة الطلاب.</span></li><li><b>3</b><span>ذاكر، سلّم، واتابع درجاتك ونقطك. وفي الآخر ابني مشروعك.</span></li></ol>
+  </section>
+  <section class="section lp" id="showpv" hidden>
+    <div class="lp__h"><span class="sticker s3 mono" dir="ltr">STUDENT WORK</span><h2>شغل <mark>طلابنا</mark></h2></div>
+    <div class="shgrid" id="showpvgrid"></div><p class="lpmore"><a class="btn" href="#/showcase">كل المشاريع ←</a></p>
+  </section>
+  <section class="section lp" id="faq">
+    <div class="lp__h"><span class="sticker s2 mono" dir="ltr">FAQ</span><h2>أسئلة <mark>بتتسأل</mark></h2></div>
+    <div class="lpfaq">
+      <details><summary>محتاج أعرف برمجة قبل ما أبدأ؟</summary><p>لا خالص. بنبدأ من الصفر ونمشي خطوة خطوة.</p></details>
+      <details><summary>الحصص سنتر ولا أونلاين؟</summary><p>الاتنين متاحين. بتختار وقت الحجز، ومواعيد الحصص بتبان لك في بوابة الطلاب.</p></details>
+      <details><summary>هحتاج جهاز؟</summary><p>موبايل يكفي للبداية، لأن المحرر شغال في المتصفح. لابتوب أفضل للمشاريع الكبيرة.</p></details>
+      <details><summary>إزاي أدفع وأتأكد من مكاني؟</summary><p>بعد الحجز هتاخد كود الحجز الخاص بيك، والدفع بيتم بالتنسيق مع Peso مباشرة. مفيش أي دفع بيتم من الموقع دلوقتي.</p></details>
+      <details><summary>إزاي ولي الأمر يتابعني؟</summary><p>بنسجّل الحضور والدرجات، وبنطلع تقرير تقدّم للطالب لما يحتاج.</p></details>
+      <details><summary>أقدر أشوف مشاريع طلاب قبل ما أحجز؟</summary><p>أكيد، في <a class="ul" href="#/showcase">معرض المشاريع</a>.</p></details>
+    </div>
+  </section>
   <section class="section book" id="book">
     <div class="bform"><div class="bform__head"><h2>احجز مكانك!</h2><span class="sticker s4 mono" dir="ltr">3 STEPS</span></div><div id="bookwrap"></div></div>
   </section>
-  <footer class="footer mono" dir="ltr"><span><span class="wm"><b>CODE</b><i>BOY</i></span> <small>by PESO</small></span><span><a href="#/courses" class="ul">COURSES &amp; PRICES</a> · Built with ♥</span></footer>`,
+  <footer class="footer mono" dir="ltr"><span><span class="wm"><b>CODE</b><i>BOY</i></span> <small>by PESO</small></span><span><a href="#/showcase" class="ul">SHOWCASE</a> · <a href="#/courses" class="ul">COURSES &amp; PRICES</a> · Built with ♥</span></footer>`,
 };

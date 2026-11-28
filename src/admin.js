@@ -156,7 +156,7 @@ function parseManual(txt) {
   return out;
 }
 const csvDl = (name, rows) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); };
-const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['grades', '📊 الدرجات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['scan', '📷 مسح الحضور'], ['att', 'الحضور'], ['site', 'الموقع']];
+const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['grades', '📊 الدرجات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['proj', '🚀 المعرض'], ['forum', '💬 المنتدى'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['scan', '📷 مسح الحضور'], ['att', 'الحضور'], ['site', 'الموقع']];
 const grpOpts = (v = 'all') => ['all', 'A', 'B'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'كل المجموعات', A: 'A · أولى', B: 'B · تانية' }[g]}</option>`).join('');
 const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'سنتر + أونلاين', center: 'سنتر بس', online: 'أونلاين بس' }[g]}</option>`).join('');
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
@@ -169,7 +169,7 @@ async function shell(app) {
   const pane = document.getElementById('pane');
   const err = await loadAll();
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
-  const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${k === S.tab ? 'on' : ''}">${l}${badge(k)}</button>`).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
+  const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${k === S.tab ? 'on' : ''}">${l}${badge(k)}</button>`).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
   document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (t) { S.tab = t; draw(); } };
   document.getElementById('refresh').onclick = reload;
@@ -360,6 +360,8 @@ const V = {
     <div>${S.anns.map((a) => `<article class="item ${a.pinned ? 'pin' : ''}"><div class="item__h"><b>${a.pinned ? '📌 ' : ''}${esc(a.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(a.grp, a.mode))}</span></div><p>${esc(a.body)}</p><div class="rowact"><button class="btn btn--sm" data-pin="${a.id}">${a.pinned ? 'فك التثبيت' : 'تثبيت'}</button><button class="btn btn--sm red" data-delann="${a.id}">🗑</button></div></article>`).join('') || '<p class="empty">لسه مفيش إعلانات.</p>'}</div></div>`;
   },
   scan() { return '<div id="scanroot"></div>'; },
+  proj() { return ''; },
+  forum() { return ''; },
   att() {
     const list = S.rows.filter((r) => !S.agrade || r.grade === S.agrade).sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);
     const st = (id) => (S.att.find((x) => x.booking_id === id && x.day === S.day) || {}).status;

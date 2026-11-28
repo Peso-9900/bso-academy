@@ -3,6 +3,8 @@ import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast, fmtSize, co
 import { downloadCertPdf } from './cert.js';
 import { t } from './i18n.js';
 import { controls, installBtn, installCard } from './pwa.js';
+import { startCountdown, icsOf } from './community.js';
+let cdTimer = null;
 const KEY = 'peso_student_token';
 const toEn = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const nav = (right) => `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr">${installBtn('btn btn--sm navinst')}${controls()}${right || ''}</div></nav>`;
@@ -48,7 +50,7 @@ function portal(app, d, tok) {
   const pct = total ? Math.round(((doneN + subN) / total) * 100) : 0;
   const att = d.attendance; const pres = att.filter((a) => a.status !== 'absent').length;
   clearInterval(chatTimer);
-  const tabs = [['home', 'الرئيسية'], ['path', 'طريقي'], ['code', 'محرر الكود'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['grades', 'درجاتي'], ['lib', 'المكتبة'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي']];
+  const tabs = [['home', 'الرئيسية'], ['path', 'طريقي'], ['code', 'محرر الكود'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['grades', 'درجاتي'], ['lib', 'المكتبة'], ['show', 'معرض المشاريع'], ['forum', 'المنتدى'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي']];
   let tab = sessionStorage.getItem('peso_tab') || 'home';
   app.innerHTML = nav('<button class="btn btn--sm" id="out">خروج</button>') + bannerHTML(d.public && d.public.banner) + `
   <div class="acwrap">
@@ -66,11 +68,15 @@ function portal(app, d, tok) {
       <label class="chk"><input type="checkbox" data-done="${m.id}" ${m.done ? 'checked' : ''}/> <span>خلصت ده</span></label></article>`;
   };
   const sessionCard = () => {
-    const x = (d.sessions || [])[0]; if (!x) return '';
-    const st = new Date(x.starts_at); const live = st <= new Date() && new Date() <= new Date(st.getTime() + x.duration_min * 60000);
-    return `<article class="item sess ${live ? 'live' : ''}"><div class="item__h"><b>🎥 ${live ? 'الحصة شغالة دلوقتي' : 'الحصة الجاية'}: ${esc(x.title)}</b><span class="sticker mono" dir="ltr">${live ? 'LIVE' : 'NEXT'}</span></div>
+    const xs = (d.sessions || []).slice(0, 3); if (!xs.length) return '';
+    return xs.map((x, i) => {
+      const st = new Date(x.starts_at); const en = new Date(st.getTime() + x.duration_min * 60000); const now = new Date();
+      const live = st <= now && now <= en; const soon = !live && st > now;
+      return `<article class="item sess ${live ? 'live' : ''}"><div class="item__h"><b>🎥 ${live ? 'الحصة شغالة دلوقتي' : i === 0 ? 'الحصة الجاية' : 'حصة قادمة'}: ${esc(x.title)}</b><span class="sticker mono" dir="ltr">${live ? 'LIVE' : 'NEXT'}</span></div>
       <p>${fmtD(x.starts_at)} · ${x.duration_min} دقيقة${x.place ? ' · ' + esc(x.place) : ''}</p>${x.note ? `<p class="dim">${esc(x.note)}</p>` : ''}
-      ${x.link ? `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(x.link))}">ادخل الحصة أونلاين ←</a>` : x.has_link ? '<p class="dim">لينك الحصة بيظهر هنا قبل الميعاد بـ ١٥ دقيقة.</p>' : ''}</article>`;
+      ${soon ? `<div class="cdbox"><small>باقي على الحصة</small><b class="cd mono" dir="ltr" data-cd="${x.starts_at}" ${x.has_link && !x.link ? `data-unlock="900"` : ''}></b></div>` : ''}
+      <div class="rowact">${x.link ? `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(x.link))}">ادخل الحصة أونلاين ←</a>` : x.has_link ? '<p class="dim">🔒 لينك الحصة بيظهر هنا تلقائي قبل الميعاد بـ ١٥ دقيقة.</p>' : ''}${soon ? `<button class="btn btn--sm" data-ics="${x.id}">📅 ضيفها في الكالندر</button>` : ''}</div></article>`;
+    }).join('');
   };
   let quizOpen = null; let quizRes = null;
   const quizView = () => {
@@ -154,7 +160,7 @@ function portal(app, d, tok) {
     <p class="dim">النقط: حضور +١٠ · تأخير +٥ · درجات التاسكات · كل إجابة صح في الكويز +٢ · كل مادة خلصتها +٢</p></div>`;
   const certView = () => (d.certs || []).map((c) => `<article class="item"><div class="item__h"><b>🎓 ${esc(c.title)}</b><span class="sticker mono" dir="ltr">${esc(c.serial)}</span></div><p>${esc(c.course || '')}</p><p class="dim">${fmtDay(c.issued_at)}</p><button class="btn btn--sm" data-cert="${c.id}">⬇ نزّل الشهادة PDF</button></article>`).join('') || '<p class="empty">لسه مفيش شهادات. هتظهر هنا لما المدرس يصدرها.</p>';
   const views = {
-    path: () => '', code: () => '',
+    path: () => '', code: () => '', show: () => '', forum: () => '',
     home: () => {
       const ann = d.announcements.map((a) => `<article class="item ${a.pinned ? 'pin' : ''}"><div class="item__h"><b>${a.pinned ? '📌 ' : ''}${esc(a.title)}</b><span class="dim mono" dir="ltr">${fmtDay(a.created_at)}</span></div><p>${esc(a.body)}</p></article>`).join('') || '<p class="empty">مفيش إعلانات دلوقتي.</p>';
       const next = tasks.filter((t) => !t.submitted_at && t.due_at && new Date(t.due_at) > new Date()).slice(0, 3).map((t) => `<li>${esc(t.title)} <span class="dim">· ${fmtD(t.due_at)}</span></li>`).join('');
@@ -177,15 +183,16 @@ function portal(app, d, tok) {
     quiz: quizView, grades: gradesView, lib: libView, chat: chatView, board: boardView, cert: certView,
     att: () => att.length ? `<div class="attgrid">${att.map((a) => `<div class="att ${a.status}"><b class="mono" dir="ltr">${a.day}</b><span>${{ present: 'حاضر', late: 'متأخر', absent: 'غايب' }[a.status]}</span></div>`).join('')}</div>` : '<p class="empty">لسه مفيش حضور مسجّل.</p>',
   };
-  const ctx = { tok, d, me, sb, S: null, goto: (tb, pre) => { codePre = pre || null; tab = tb; sessionStorage.setItem('peso_tab', tb); show(); scrollTo(0, 0); }, bump: (n) => { d.points = (d.points || 0) + (n || 0); const el = document.querySelector('.pts b'); if (el) el.textContent = d.points; } };
+  const ctx = { tabNow: () => tab, tok, d, me, sb, S: null, goto: (tb, pre) => { codePre = pre || null; tab = tb; sessionStorage.setItem('peso_tab', tb); show(); scrollTo(0, 0); }, bump: (n) => { d.points = (d.points || 0) + (n || 0); const el = document.querySelector('.pts b'); if (el) el.textContent = d.points; } };
   let codePre = null;
-  const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
+  const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
   show();
   document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); show(); };
 
   pane.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
     if (q.go) { ctx.goto(q.go); return; }
+    if (q.ics) { icsOf(d.sessions.find((x) => x.id === q.ics)); return; }
     if (q.parts) {
       const m = mats.find((x) => x.id === q.parts); const msg = document.getElementById('pm-' + m.id); b.disabled = true;
       try { await downloadParts(m, (i, n) => { msg.textContent = i < n ? `بينزل جزء ${i + 1} من ${n}... سيب الصفحة مفتوحة` : 'تمام، الملف اتحمّل ✓'; }); } catch { msg.textContent = 'النت قطع. جرّب تاني.'; }

@@ -225,3 +225,23 @@ html[data-lang=en] .tabs{direction:ltr}
 .gb td.g1{background:#a6f21b}.gb td.g2{background:#fff4b8}.gb td.g3{background:#ffb3c9}.gb td.na{color:#999}.gb td.avg{font-weight:900;background:#eee}
 .qrev .prewrap{white-space:pre-wrap;overflow-wrap:anywhere}
 .item .rowact button.btn,.item .rowact .btn{width:auto;min-width:44px;padding:9px 16px;white-space:nowrap;margin:0}
+/* v9 community + landing */
+.sec{margin:22px 0 10px;font-weight:900}
+.proj.feat{background:#fff3b0}.proj .rowact{justify-content:flex-start}
+.btn.liked{background:#ffd1e8}
+.thread .reply{border:3px solid #111;border-radius:14px;padding:10px 12px;margin:10px 0;background:#fff}
+.thread .reply.teacher{background:#e8f1ff}.thread .reply.best{background:#e9ffd0}
+.rform{display:flex;gap:8px;margin-top:10px}.rform input{flex:1;min-width:0}
+.cdbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:10px 14px;border:3px solid #111;border-radius:14px;background:#ffd60a}
+.cdbox small{font-weight:700}.cdbox .cd{font-size:1.5rem;letter-spacing:.05em}
+.shead{text-align:center;margin:10px 0 18px}.shead h1{font-size:clamp(1.8rem,6vw,2.8rem);margin:8px 0}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}.shgrid .item{margin:0}
+.pcard.cta{text-align:center;margin-top:24px}
+.lp{padding-top:28px}.lp__h{text-align:center;margin-bottom:22px}.lp__h h2{font-size:clamp(1.7rem,5.5vw,2.6rem);margin:10px 0 0}
+.lpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.lpc{background:#fff;border:3px solid #111;border-radius:18px;box-shadow:6px 6px 0 #111;padding:18px}.lpc i{font-style:normal;font-size:2rem}.lpc h3{margin:8px 0 6px}.lpc p{margin:0;color:#444}
+.lpc:nth-child(3n+1){background:#fff3b0}.lpc:nth-child(3n+2){background:#d9f0ff}.lpc:nth-child(3n){background:#ffd9ec}
+.lpsteps{list-style:none;margin:0 auto;padding:0;max-width:760px;display:grid;gap:14px}.lpsteps li{display:flex;gap:14px;align-items:center;background:#fff;border:3px solid #111;border-radius:16px;box-shadow:5px 5px 0 #111;padding:14px 16px}.lpsteps b{flex:none;width:42px;height:42px;border-radius:50%;background:#ff3d8b;color:#fff;border:3px solid #111;display:grid;place-items:center;font-size:1.2rem}
+.lpfaq{max-width:760px;margin:0 auto;display:grid;gap:12px}.lpfaq details{background:#fff;border:3px solid #111;border-radius:14px;box-shadow:4px 4px 0 #111;padding:12px 16px}.lpfaq summary{cursor:pointer;font-weight:900}.lpfaq p{margin:10px 0 0}
+.lpmore{text-align:center;margin-top:18px}
+#showpv[hidden]{display:none}
