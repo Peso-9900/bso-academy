@@ -90,3 +90,7 @@
 [data-theme=brutal] .orient-port .ic-code{flex-direction:column;align-items:flex-start;justify-content:center;gap:14px}
 [data-theme=brutal] .orient-port .ic-chip{margin:0 0 0 4px}
 [data-theme=brutal] .ic-info{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+/* v6: Arabic values never truncate: wrap instead of ellipsis */
+.ic-row b.ar,[data-theme=brutal] .ic-row b.ar{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;overflow-wrap:anywhere}
+[data-theme=brutal] .orient-port .ic-row:nth-child(2) b.ar,[data-theme=brutal] .orient-port .ic-row:nth-child(3) b.ar{font-size:30px}
+[data-theme=brutal] .orient-land .ic-row:nth-child(2) b.ar,[data-theme=brutal] .orient-land .ic-row:nth-child(3) b.ar{font-size:24px}
