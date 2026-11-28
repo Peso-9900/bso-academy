@@ -193,7 +193,7 @@ function portal(app, d, tok) {
   let codePre = null;
   const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); pane.dataset.tab = tab; if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'pay') import('./pay.js').then((m) => m.mountStudentPay(pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
   show();
-  document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); show(); };
+  document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); show(); };
 
   pane.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const q = b.dataset;

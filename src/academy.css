@@ -310,3 +310,12 @@ html[data-lang=en] .tabs{direction:ltr}
 .rchart{width:100%;height:auto;max-height:200px}
 .pbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.pbar input{flex:1 1 180px;min-width:0;border:3px solid #111;border-radius:12px;padding:8px 12px;font:inherit;background:#fff}
 .chips{display:flex;gap:6px}.chip{border:3px solid #111;border-radius:99px;background:#fff;padding:5px 14px;font:800 14px 'Cairo';cursor:pointer}.chip.on{background:#ffd60a}
+button,a,.tile,.chip,.pm,[data-t]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tabs button *,#bbar button *,.tile *{pointer-events:none}
+@media(max-width:560px){
+ .pm{flex-wrap:wrap}.pm__t{flex:1 1 140px}.pm .btn{margin-inline-start:auto}
+ .pmgrid{grid-template-columns:1fr}
+}
+.plogo--e{width:64px;height:64px;background:#fff;border:3px solid #111;border-radius:14px;box-shadow:3px 3px 0 #111;padding:2px}
+.plogo--o{width:92px;height:48px;background:#000;border:3px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;object-fit:contain}
+.pm .plogo--e,.payrow .plogo--e{width:56px;height:56px}

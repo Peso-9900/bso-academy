@@ -175,7 +175,7 @@ async function shell(app) {
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
   const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => tabBtn(k, l, k === S.tab, badge(k))).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'pay') import('./pay.js').then((m) => m.mountAdminPay(pane, () => S.tab, S)); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
-  document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (t) { S.tab = t; draw(); } };
+  document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (t) { S.tab = t; draw(); } };
   document.getElementById('refresh').onclick = reload;
   document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); loginView(app); };
   document.getElementById('mx').onclick = () => { document.getElementById('modal').hidden = true; };

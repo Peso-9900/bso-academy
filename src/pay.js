@@ -1,11 +1,11 @@
 import { sb } from './supabase.js';
 import { esc, fmtD, toast, copyText } from './ui.js';
 
-import etisalatUrl from './logos/etisalat.svg';
-import orangeUrl from './logos/orange.svg';
+import etisalatUrl from './logos/etisalat-cash.webp';
+import orangeUrl from './logos/orange-cash.jpg';
 export const LOGO = {
-  etisalat: `<img src="${etisalatUrl}" class="plogo plogo--w" alt="Etisalat Cash by e&" />`,
-  orange: `<img src="${orangeUrl}" class="plogo" alt="Orange Cash" />`,
+  etisalat: `<img src="${etisalatUrl}" class="plogo plogo--e" alt="Etisalat Cash" />`,
+  orange: `<img src="${orangeUrl}" class="plogo plogo--o" alt="Orange Cash" />`,
 };
 export const MNAME = { etisalat: 'اتصالات كاش', orange: 'أورنج كاش' };
 const ST = { pending: ['⏳ بتتراجع', 'wait'], approved: ['✅ اتقبلت', 'ok'], rejected: ['❌ اترفضت', 'bad'] };
