@@ -120,7 +120,7 @@ const PYSTAR = 'python';
 export async function mountCode(pane, ctx, pre) {
   pane.innerHTML = `<p class="empty">${t('بيحمّل المحرر...', 'Loading the editor...')}</p>`;
   let S, ed; try { [S, ed] = await Promise.all([load(ctx), import('./editor.js')]); } catch (er) { console.error("EDITOR", er);  pane.innerHTML = `<p class="empty">${t("حصلت مشكلة في تحميل المحرر", 'Could not load the editor')}</p>`; return; }
-  const { LANGS, langById, makeEditor, runCode, checkTests, warmPython } = ed;
+  const { LANGS, langById, makeEditor, runCode, checkTests, warmPython, errLine, norm } = ed;
   const key = (ex, lg) => `cb_code_${ctx.me.code}_${ex || 'free'}_${lg}`;
   let exo = pre && pre.ex ? S.exercises.find((e) => e.id === pre.ex) : null;
   let lg = (pre && pre.lang) || (exo ? (exo.langs.includes('python') ? 'python' : exo.langs[0]) : (localStorage.getItem('cb_lang_pick') || 'python'));
@@ -139,13 +139,17 @@ export async function mountCode(pane, ctx, pre) {
      <button class="btn btn--sm" id="cs-reset">↺ ${t('من الأول', 'Reset')}</button>
      <button class="btn btn--sm" id="cs-copy">⧉ ${t('نسخ', 'Copy')}</button>
      <button class="btn btn--sm" id="cs-dl">⬇ ${t('حفظ الملف', 'Save file')}</button></div>
+   <div class="cs-status" id="cs-status" data-s="idle" role="status" aria-live="polite"><span class="cs-dot"></span><b id="cs-st"></b><span id="cs-stl" class="cs-stl" dir="ltr" data-notr></span></div>
    <div class="cs-main">
      <div class="codebox" dir="ltr" data-notr><div id="cs-ed" class="cs-ed"></div></div>
      <div class="cs-side">
+       <div id="cs-cli">
        <label class="cs-lbl">${t('المدخلات (input) - كل سطر في سطر', 'Input (stdin) - one value per line')}</label>
        <textarea id="cs-in" class="codebox cs-in" dir="ltr" rows="3" data-notr placeholder="${t('لو برنامجك بيسأل (input) اكتب الإجابات هنا', 'If your program asks for input, type the answers here')}"></textarea>
        <label class="cs-lbl">${t('النتيجة', 'Output')} <span id="cs-stat" class="dim"></span></label>
        <pre id="cs-out" class="codebox cs-out" dir="ltr" data-notr></pre>
+       </div>
+       <label class="cs-lbl" id="cs-weblbl" hidden>👁 ${t('معاينة حيّة (بتتحدّث وإنت بتكتب)', 'Live preview (updates as you type)')}</label>
        <iframe id="cs-web" class="codebox cs-web" sandbox="allow-scripts allow-modals" hidden title="preview"></iframe>
        <div id="cs-tests"></div>
      </div></div>
@@ -165,37 +169,82 @@ export async function mountCode(pane, ctx, pre) {
     info.innerHTML = `<div class="pcard pad cs-card ${exo.passed ? 'ok' : ''}"><div class="cs-card__h"><b>${exo.passed ? '✅' : '🎯'} ${esc(exo.title)}</b><span class="sticker mono" dir="ltr">+${exo.pts}</span></div><p class="prewrap">${esc(exo.body)}</p><b>${t('مثال', 'Example')}</b>${ts}<details class="hintd"><summary>💡 ${t('محتاج تلميح؟', 'Need a hint?')}</summary><p>${esc(exo.hint || '')}</p></details>${exo.passed ? `<p class="okmsg">${t('حليته قبل كده. تقدر تحاول بحل تاني.', 'You already solved this. Try another approach if you like.')}</p>` : ''}</div>`;
   };
   renderInfo();
+  const root = pane.querySelector('.cs'); const stEl = $('cs-status'); const stT = $('cs-st'); const stL = $('cs-stl');
+  const setStatus = (kind, msg, line) => { stEl.dataset.s = kind; stT.textContent = msg || ''; stL.textContent = line || ''; };
+  const IDLE = () => setStatus('idle', langById(lg).engine === 'web' ? t('المعاينة بتتحدّث لوحدها وإنت بتكتب', 'The preview updates by itself as you type') : t('جاهز. دوس ▶ شغّل', 'Ready. Press ▶ Run'));
+  const lineText = (n) => (n ? `${t('السطر', 'Line')} ${n}: ` + (editor.get().split('\n')[n - 1] || '').trim().slice(0, 60) : '');
   const put = (s, cls) => { const sp = document.createElement('span'); if (cls) sp.className = cls; sp.textContent = s; out.appendChild(sp); out.scrollTop = out.scrollHeight; };
-  const hooks = { out: (s) => put(s), err: (s) => put(s, 'cs-err'), note: (s) => { stat.textContent = s; } };
+  let errBuf = '';
+  const hooks = { out: (s) => put(s), err: (s) => { errBuf += s; put(s, 'cs-err'); }, note: (s) => { stat.textContent = s; }, status: (k, w) => { if (k === 'load') setStatus('load', w === 'python' ? t('بيحمّل بايثون أول مرة (حوالي ١٠ ميجا)... استنى', 'Loading Python for the first time (~10 MB)... please wait') : t('بيبعت الكود للسيرفر المجاني... ممكن ياخد ثواني', 'Sending your code to the free server... may take a few seconds')); else setStatus('run', t('بيشتغل...', 'Running...')); } };
   let busy = false;
+  const isWeb = () => langById(lg).engine === 'web';
+  const WEBERR = '<scr' + 'ipt>addEventListener("error",function(e){parent.postMessage({cb:1,msg:String(e.message),line:e.lineno||0},"*")});</scr' + 'ipt>';
+  let webT = null; let webErr = null;
+  const renderWeb = () => { webErr = null; web.srcdoc = WEBERR + editor.get(); setStatus('live', t('معاينة حيّة شغّالة', 'Live preview is on'), ''); };
+  addEventListener('message', (e) => { if (e.data && e.data.cb && isWeb() && pane.isConnected) { webErr = e.data; setStatus('err', t('فيه غلط في الجافاسكريبت: ', 'JavaScript error: ') + e.data.msg, e.data.line ? `${t('السطر', 'Line')} ${Math.max(1, e.data.line - 0)}` : ''); } });
+  const layout = () => {
+    const w = isWeb(); root.classList.toggle('cs--web', w); $('cs-cli').hidden = w; web.hidden = !w; $('cs-weblbl').hidden = !w;
+    if (w) renderWeb(); else IDLE();
+  };
+  editor.view.dom.addEventListener('keyup', () => { if (isWeb()) { clearTimeout(webT); webT = setTimeout(renderWeb, 350); } });
+  editor.view.dom.addEventListener('input', () => { if (isWeb()) { clearTimeout(webT); webT = setTimeout(renderWeb, 350); } });
+  if (exo && !(pre && pre.stdin) && exo.tests[0]) $('cs-in').value = exo.tests[0].input || '';
+  layout();
   async function run() {
-    if (busy) return; const l = langById(lg); busy = true; $('cs-run').disabled = true; tests.innerHTML = ''; stat.textContent = '';
+    if (busy) return; const l = langById(lg);
     localStorage.setItem(key(exo && exo.id, lg), editor.get());
-    if (l.engine === 'web') { out.hidden = true; web.hidden = false; web.srcdoc = editor.get(); stat.textContent = t('معاينة حيّة', 'live preview'); }
-    else {
-      web.hidden = true; out.hidden = false; out.textContent = ''; const t0 = performance.now();
-      const r = await runCode(lg, editor.get(), $('cs-in').value, hooks);
-      stat.textContent = (r.ok ? '✓ ' : '✗ ') + Math.round(performance.now() - t0) + 'ms' + (r.mem ? ' · ' + Math.round(r.mem / 1024) + 'MB' : '');
-      if (!out.textContent) put(r.ok ? t('(البرنامج خلص من غير ما يطبع حاجة)', '(finished with no output)') : '', 'dim');
+    if (l.engine === 'web') { renderWeb(); web.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (!ctx.S.stages.includes(100)) stageDone(ctx, 100); return; }
+    busy = true; $('cs-run').disabled = true; tests.innerHTML = ''; stat.textContent = ''; errBuf = '';
+    out.textContent = ''; setStatus('run', t('بيشتغل...', 'Running...'));
+    if (innerWidth <= 820) $('cs-cli').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const t0 = performance.now();
+    let r; try { r = await runCode(lg, editor.get(), $('cs-in').value, hooks); } catch (er) { r = { ok: false }; hooks.err(String(er && er.message || er) + '\n'); }
+    const ms = Math.round(performance.now() - t0); stat.textContent = ms + 'ms' + (r.mem ? ' · ' + Math.round(r.mem / 1024) + 'MB' : '');
+    if (r.ok) {
+      if (!out.textContent) put(t('(البرنامج خلص من غير ما يطبع حاجة. استخدم print أو console.log عشان تشوف نتيجة)', '(finished with no output. Use print / console.log to see a result)'), 'dim');
+      setStatus('ok', t('اشتغل تمام ✓', 'Ran successfully ✓'), ms + 'ms');
+    } else if (r.timeout) setStatus('err', t('البرنامج وقف: خد وقت طويل (لوب ما بينتهيش؟)', 'Stopped: it took too long (endless loop?)'), '');
+    else if (r.offline) setStatus('err', t('مقدرتش أشغّل. اتأكد من النت وجرّب تاني', 'Could not run. Check your internet and try again'), '');
+    else { const n = errLine(lg, errBuf); setStatus('err', t('فيه غلط في الكود', 'There is an error in your code') + (n ? ' ' + t('في السطر', 'at line') + ' ' + n : ''), lineText(n)); if (!out.textContent) put(t('فيه مشكلة ومفيش رسالة. راجع الكود.', 'Something went wrong with no message. Check the code.'), 'cs-err'); }
+    if (exo && r.ok) {
+      const stdin = norm($('cs-in').value); const tc = exo.tests.find((x) => norm(x.input || '') === stdin);
+      if (tc) { const same = norm(out.textContent) === norm(tc.output); tests.innerHTML = same ? `<div class="tres ok"><b>✅ ${t('الناتج زي المطلوب بالظبط في المثال ده', 'Output matches the expected result for this input')}</b><div class="dim">${t('دوس "اتحقق من الحل" عشان يجرّب كل الاختبارات', 'Press "Check solution" to try all the tests')}</div></div>` : `<div class="tres no"><b>❌ ${t('الناتج مش زي المطلوب', 'Output is not what is expected')}</b><div dir="ltr" data-notr class="cs-ex1"><div><b>expected</b><pre>${esc(tc.output)}</pre></div><div><b>yours</b><pre>${esc(out.textContent.slice(0, 300) || '-')}</pre></div></div></div>`; }
     }
     if (!ctx.S.stages.includes(100)) stageDone(ctx, 100);
     busy = false; $('cs-run').disabled = false;
   }
+  const tries = {};
+  const why = (x) => {
+    if (x.err) { const n = errLine(lg, x.err); return t('الكود فيه غلط', 'Your code has an error') + (n ? ` (${t('السطر', 'line')} ${n})` : '') + ': ' + x.err.trim().split('\n').slice(-1)[0].slice(0, 120); }
+    if (!norm(x.out)) return t('البرنامج ماطبعش حاجة. استخدم print / console.log.', 'Your program printed nothing. Use print / console.log.');
+    if (norm(x.out).toLowerCase() === norm(x.expected).toLowerCase()) return t('قريب! الفرق في الحروف الكبيرة والصغيرة.', 'Close! The difference is upper/lower case.');
+    if (norm(x.out).replace(/\s+/g, '') === norm(x.expected).replace(/\s+/g, '')) return t('قريب! الفرق في المسافات أو الأسطر.', 'Close! The difference is spaces or line breaks.');
+    const a = norm(x.out).split('\n'), b = norm(x.expected).split('\n'); if (a.length !== b.length) return t(`المطلوب ${b.length} سطر وإنت طبعت ${a.length}.`, `Expected ${b.length} line(s), you printed ${a.length}.`);
+    const i = a.findIndex((v, k) => v !== b[k]); return t(`أول اختلاف في السطر ${i + 1} من الناتج.`, `First difference is on output line ${i + 1}.`);
+  };
   async function check() {
-    if (busy || !exo) return; busy = true; $('cs-check').disabled = true; tests.innerHTML = `<p class="dim">${t('بيتحقق...', 'Checking...')}</p>`;
+    if (busy || !exo) return; busy = true; $('cs-check').disabled = true; setStatus('run', t('بيتحقق من الحل على كل الاختبارات...', 'Checking your solution on all tests...')); tests.innerHTML = '';
+    if (innerWidth <= 820) tests.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     localStorage.setItem(key(exo.id, lg), editor.get());
     const res = await checkTests(lg, editor.get(), exo.tests);
     const allOk = res.length === exo.tests.length && res.every((x) => x.ok);
-    tests.innerHTML = res.map((x, i) => `<div class="tres ${x.ok ? 'ok' : 'no'}"><b>${x.ok ? '✅' : '❌'} ${t('اختبار', 'Test')} ${i + 1}</b>${x.ok ? '' : `<div dir="ltr" data-notr class="cs-ex1"><div><b>input</b><pre>${esc(x.input || '-')}</pre></div><div><b>expected</b><pre>${esc(x.expected)}</pre></div><div><b>yours</b><pre>${esc((x.out + (x.err ? '\n' + x.err : '')).slice(0, 400) || '-')}</pre></div></div>`}</div>`).join('');
+    const bad = res.find((x) => !x.ok);
+    tests.innerHTML = (allOk ? '' : (bad ? `<div class="verdict no">❌ ${t('لسه مش مظبوط', 'Not quite yet')}<small>${esc(why(bad))}</small></div>` : '')) + res.map((x, i) => `<div class="tres ${x.ok ? 'ok' : 'no'}"><b>${x.ok ? '✅' : '❌'} ${t('اختبار', 'Test')} ${i + 1}</b>${x.ok ? '' : `<div dir="ltr" data-notr class="cs-ex1"><div><b>input</b><pre>${esc(x.input || '-')}</pre></div><div><b>expected</b><pre>${esc(x.expected)}</pre></div><div><b>yours</b><pre>${esc((x.out + (x.err ? '\n' + x.err : '')).slice(0, 400) || '-')}</pre></div></div>`}</div>`).join('');
     if (allOk) {
+      setStatus('ok', t('الحل صح ✓ (' + res.length + '/' + res.length + ' اختبارات)', 'Correct ✓ (' + res.length + '/' + res.length + ' tests)'), '');
       tests.insertAdjacentHTML('afterbegin', `<div class="winmsg">🎉 ${t('برافو! الحل صح', 'Nice! Correct solution')} ${exo.passed ? '' : '+' + exo.pts}</div>`);
       if (!exo.passed) { const { error } = await ctx.sb.rpc('student_exercise_pass', { p_token: ctx.tok, p_ex: exo.id, p_lang: lg, p_code: editor.get() }); if (!error) { exo.passed = true; ctx.bump && ctx.bump(exo.pts); renderInfo(); } }
-    } else if (!res.length) tests.innerHTML = `<p class="dim">${t('مقدرتش أشغّل الاختبارات', 'Could not run the tests')}</p>`;
+    } else if (!res.length) { tests.innerHTML = `<p class="dim">${t('مقدرتش أشغّل الاختبارات', 'Could not run the tests')}</p>`; setStatus('err', t('مقدرتش أشغّل الاختبارات. جرّب تاني', 'Could not run the tests. Try again'), ''); }
+    else {
+      tries[exo.id] = (tries[exo.id] || 0) + 1; const passedN = res.filter((x) => x.ok).length;
+      setStatus('err', t(`لسه مش مظبوط (${passedN}/${res.length} اختبارات صح)`, `Not quite yet (${passedN}/${res.length} tests pass)`), '');
+      if (exo.hint) tests.insertAdjacentHTML('beforeend', tries[exo.id] >= 2 ? `<div class="hintbox">💡 <b>${t('تلميح', 'Hint')}:</b> ${esc(exo.hint)}</div>` : `<div class="dim" style="margin-top:8px">💡 ${t('لو علقت، جرّب تاني. التلميح هيظهر هنا بعد المحاولة الجاية.', 'Stuck? Try again. The hint shows here after your next try.')}</div>`);
+    }
     busy = false; $('cs-check').disabled = false;
   }
   $('cs-run').onclick = run; $('cs-check').onclick = check;
-  sel.onchange = () => { localStorage.setItem(key(exo && exo.id, lg), editor.get()); lg = sel.value; if (!exo) localStorage.setItem('cb_lang_pick', lg); editor.set(localStorage.getItem(key(exo && exo.id, lg)) ?? starter(), lg); web.hidden = true; out.hidden = false; if (langById(lg).engine === 'py') warmPython(); };
-  $('cs-reset').onclick = () => { if (!confirm(t('تمسح كودك وترجع للبداية؟', 'Reset your code to the starting point?'))) return; localStorage.removeItem(key(exo && exo.id, lg)); editor.set(starter()); out.textContent = ''; tests.innerHTML = ''; };
+  sel.onchange = () => { localStorage.setItem(key(exo && exo.id, lg), editor.get()); lg = sel.value; if (!exo) localStorage.setItem('cb_lang_pick', lg); editor.set(localStorage.getItem(key(exo && exo.id, lg)) ?? starter(), lg); out.hidden = false; tests.innerHTML = ''; layout(); if (langById(lg).engine === 'py') warmPython(); };
+  $('cs-reset').onclick = () => { if (!confirm(t('تمسح كودك وترجع للبداية؟', 'Reset your code to the starting point?'))) return; localStorage.removeItem(key(exo && exo.id, lg)); editor.set(starter()); out.textContent = ''; tests.innerHTML = ''; layout(); };
   $('cs-copy').onclick = async () => { try { await navigator.clipboard.writeText(editor.get()); toast(t('اتنسخ ✓', 'Copied ✓')); } catch { toast(t('مقدرتش أنسخ', 'Could not copy'), true); } };
   $('cs-dl').onclick = () => { const l = langById(lg); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([editor.get()], { type: 'text/plain' })); a.download = (lg === 'java' ? 'Main' : 'code') + '.' + l.ext; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   pane.querySelector('.cs-exlist').onclick = (e) => { const b = e.target.closest('[data-ex]'); if (!b) return; localStorage.setItem(key(exo && exo.id, lg), editor.get()); editor.destroy(); mountCode(pane, ctx, b.dataset.ex ? { ex: b.dataset.ex } : { lang: lg }); };

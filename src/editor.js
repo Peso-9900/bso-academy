@@ -115,7 +115,7 @@ const con={log:(...a)=>{buf.push(fmt(a)+'\\n');if(buf.length>50)flush()},info:(.
 self.onmessage=async(e)=>{const {code,stdin}=e.data;lines=String(stdin||'').split('\\n');if(lines.length&&lines[lines.length-1]==='')lines.pop();li=0;
  const input=()=>li<lines.length?lines[li++]:null;
  try{const AF=Object.getPrototypeOf(async function(){}).constructor;await new AF('console','input','prompt',code)(con,input,input);flush();postMessage({t:'done'})}
- catch(err){flush();postMessage({t:'err',s:(err&&err.stack?String(err.name+': '+err.message):String(err))+'\\n'});postMessage({t:'done',failed:true})}};`;
+ catch(err){flush();postMessage({t:'err',s:(err&&err.stack?String(err.name+': '+err.message)+((String(err.stack).match(/<anonymous>:\\d+:\\d+/)||[''])[0]?' ('+String(err.stack).match(/<anonymous>:\\d+:\\d+/)[0]+')':''):String(err))+'\\n'});postMessage({t:'done',failed:true})}};`;
 
 function runJs(code, stdin, hooks) {
   return new Promise((resolve) => {
@@ -133,39 +133,50 @@ const PYV = 'v0.26.4';
 const PY_WORKER = `
 importScripts('https://cdn.jsdelivr.net/pyodide/${PYV}/full/pyodide.js');
 let py=null,lines=[],li=0;
-const ready=(async()=>{py=await loadPyodide();py.setStdout({batched:(s)=>postMessage({t:'out',s:s+'\\n'})});py.setStderr({batched:(s)=>postMessage({t:'err',s:s+'\\n'})});py.setStdin({stdin:()=>li<lines.length?lines[li++]:undefined});postMessage({t:'ready'})})();
-self.onmessage=async(e)=>{await ready;const {code,stdin}=e.data;lines=String(stdin||'').split('\\n');if(lines.length&&lines[lines.length-1]==='')lines.pop();li=0;
+const ready=(async()=>{try{py=await loadPyodide();py.setStdout({batched:(s)=>postMessage({t:'out',s:s+'\\n'})});py.setStderr({batched:(s)=>postMessage({t:'err',s:s+'\\n'})});py.setStdin({stdin:()=>li<lines.length?lines[li++]:undefined});postMessage({t:'ready'})}catch(er){postMessage({t:'loaderr',s:String(er&&er.message||er)})}})();
+self.onmessage=async(e)=>{await ready;if(!py)return;const {code,stdin}=e.data;lines=String(stdin||'').split('\\n');if(lines.length&&lines[lines.length-1]==='')lines.pop();li=0;
  try{await py.loadPackagesFromImports(code);await py.runPythonAsync(code);postMessage({t:'done'})}
  catch(err){let m=String(err.message||err);const i=m.indexOf('File "<exec>"');if(i>0)m=m.slice(i);postMessage({t:'err',s:m+'\\n'});postMessage({t:'done',failed:true})}};`;
 let pyW = null; let pyReady = false;
 export const pyState = () => pyReady;
+let pyErr = null;
 function getPy() {
   if (pyW) return pyW;
   const url = URL.createObjectURL(new Blob([PY_WORKER], { type: 'text/javascript' }));
-  pyW = new Worker(url); pyReady = false;
-  pyW.addEventListener('message', (e) => { if (e.data.t === 'ready') pyReady = true; });
+  pyW = new Worker(url); pyReady = false; pyErr = null;
+  pyW.addEventListener('message', (e) => { if (e.data.t === 'ready') pyReady = true; else if (e.data.t === 'loaderr') pyErr = e.data.s || 'load'; });
+  pyW.addEventListener('error', (e) => { pyErr = String((e && e.message) || 'worker'); });
   return pyW;
 }
 export function warmPython() { try { getPy(); } catch { /* ignore */ } }
 function runPy(code, stdin, hooks) {
   return new Promise((resolve) => {
-    const w = getPy(); let finished = false; let tm = null;
-    const end = (r) => { if (finished) return; finished = true; clearTimeout(tm); w.removeEventListener('message', on); resolve(r); };
+    const w = getPy(); let finished = false; let tm = null; let poll = null;
+    const end = (r) => { if (finished) return; finished = true; clearTimeout(tm); clearInterval(poll); w.removeEventListener('message', on); resolve(r); };
     const on = (e) => { const m = e.data; if (m.t === 'out') hooks.out(m.s); else if (m.t === 'err') hooks.err(m.s); else if (m.t === 'done') end({ ok: !m.failed }); };
     w.addEventListener('message', on);
-    const arm = () => { tm = setTimeout(() => { hooks.err('\n⏱ وقف البرنامج: خد أكتر من 10 ثواني (يمكن لوب ما بينتهيش).\n'); w.terminate(); pyW = null; end({ ok: false, timeout: true }); }, TIMEOUT + (pyReady ? 0 : 25000)); };
-    if (!pyReady) hooks.note('بيحمّل بايثون أول مرة (حوالي ١٠ ميجا)، استنى ثواني...');
-    arm(); w.postMessage({ code, stdin });
+    const arm = () => { tm = setTimeout(() => { hooks.err('\n⏱ وقف البرنامج: خد أكتر من 10 ثواني (يمكن لوب ما بينتهيش).\n'); w.terminate(); pyW = null; end({ ok: false, timeout: true }); }, TIMEOUT); };
+    const go = () => { hooks.status && hooks.status('run'); arm(); w.postMessage({ code, stdin }); };
+    if (pyReady) return go();
+    hooks.status && hooks.status('load', 'python');
+    hooks.note('بيحمّل بايثون أول مرة (حوالي ١٠ ميجا)، استنى ثواني...');
+    const t0 = Date.now();
+    poll = setInterval(() => {
+      if (pyReady) { clearInterval(poll); go(); }
+      else if (pyErr || Date.now() - t0 > 90000) { hooks.err('مقدرتش أحمّل بايثون. اتأكد إن النت شغال وجرّب تاني (أول مرة بس محتاجة نت). ممكن تجرّب جافاسكريبت في الوقت ده.\n'); try { w.terminate(); } catch { /* ignore */ } pyW = null; end({ ok: false, offline: true }); }
+    }, 300);
   });
 }
 
 const J0 = ['https://ce.judge0.com'];
 async function runJ0(l, code, stdin, hooks) {
-  hooks.note('بيبعت الكود للسيرفر المجاني...');
+  hooks.status && hooks.status('load', 'server'); hooks.note('بيبعت الكود للسيرفر المجاني...');
   let res = null;
   for (const base of J0) {
     try {
-      const r = await fetch(`${base}/submissions?base64_encoded=true&wait=true&fields=stdout,stderr,compile_output,message,status,time,memory`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language_id: l.j0, source_code: b64(code), stdin: b64(stdin || '') }) });
+      const ac = new AbortController(); const tmo = setTimeout(() => ac.abort(), 30000);
+      const r = await fetch(`${base}/submissions?base64_encoded=true&wait=true&fields=stdout,stderr,compile_output,message,status,time,memory`, { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language_id: l.j0, source_code: b64(code), stdin: b64(stdin || '') }) });
+      clearTimeout(tmo);
       if (r.status === 429) { hooks.err('السيرفر المجاني زحمة دلوقتي. استنى شوية وجرّب تاني.\n'); return { ok: false }; }
       if (!r.ok) throw new Error('http ' + r.status);
       res = await r.json(); break;
@@ -198,4 +209,15 @@ export async function checkTests(langId, code, tests) {
     if (r.offline || r.timeout) break;
   }
   return res;
+}
+
+// Find the line number an error points at (best effort)
+export function errLine(langId, text) {
+  const s = String(text || ''); let m;
+  if ((m = s.match(/File "<exec>", line (\d+)/))) return +m[1];
+  if ((m = s.match(/<anonymous>:(\d+):\d+/))) return Math.max(1, +m[1] - 2);
+  if ((m = s.match(/(?:main|Main|script|prog|source|solution|input)\.\w+:(\d+)/i))) return +m[1];
+  if ((m = s.match(/\bline (\d+)/i))) return +m[1];
+  if ((m = s.match(/:(\d+):\d+: (?:error|fatal)/))) return +m[1];
+  return 0;
 }
