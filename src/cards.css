@@ -38,3 +38,55 @@
 .ic-foot{display:flex;flex-direction:column;gap:8px}
 .ic-barcode{height:54px;width:auto;max-width:100%;display:block;margin:0 auto;padding:7px 14px;box-sizing:content-box;background:#fff;border-radius:10px}
 .ic-serial{font-size:12px;letter-spacing:6px;color:var(--c-dim);text-align:center}
+
+/* ===== Code Boy premium card ===== */
+[data-theme=brutal] .idcard.orient-land{padding:0}
+[data-theme=brutal] .idcard.orient-port{padding:0}
+[data-theme=brutal] .idcard .ic-deco .d2{display:none}
+[data-theme=brutal] .idcard>.ic-top{padding:0 34px;height:84px;background:#ffd60a;border-bottom:5px solid #111;flex:0 0 auto}
+[data-theme=brutal] .idcard .ic-badge{font:700 13px 'Space Grotesk','Space Mono',monospace;letter-spacing:3px;padding:9px 16px;background:#111;color:#ffd60a;border-radius:99px;box-shadow:3px 3px 0 var(--c-a)}
+[data-theme=brutal] .idcard>.ic-main{flex:1;padding:26px 34px 22px;align-content:center}
+[data-theme=brutal] .orient-land .ic-main{grid-template-columns:236px 1fr;column-gap:34px}
+[data-theme=brutal] .orient-port .ic-main{grid-template-columns:1fr 236px;row-gap:28px;align-content:start;padding-top:34px}
+[data-theme=brutal] .ic-qr{gap:12px}
+[data-theme=brutal] .ic-qrbox{position:relative;width:224px;height:224px;padding:10px;border:5px solid #111;border-radius:16px;box-shadow:8px 8px 0 var(--c-a)}
+[data-theme=brutal] .orient-port .ic-qrbox{width:236px;height:236px}
+[data-theme=brutal] .ic-qr small{font:700 12px 'Space Grotesk','Space Mono',monospace;letter-spacing:4px;color:#111;display:flex;align-items:center;gap:7px}
+.hrt{width:1em;height:1em;fill:#ff3d8b;display:inline-block;vertical-align:-.12em}
+.ic-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 10px 8px;background:#111;border:4px solid #fff;border-radius:14px;box-shadow:0 0 0 2px #111;font:700 15px/1 'Space Mono',monospace;letter-spacing:1px;white-space:nowrap}
+.ic-logo b{color:#ffd60a;font-weight:700}.ic-logo i{font-style:normal;color:#fff;display:flex;align-items:center;gap:4px}
+[data-theme=brutal] .ic-code{flex-direction:row;align-items:flex-end;gap:18px;justify-content:space-between}
+[data-theme=brutal] .ic-code span{font:700 12px 'Space Grotesk','Space Mono',monospace;letter-spacing:5px;color:#555;display:block}
+[data-theme=brutal] .ic-code b{font:700 104px/.95 'Space Grotesk','Space Mono',sans-serif;letter-spacing:-2px;text-shadow:6px 6px 0 var(--c-a);display:block}
+[data-theme=brutal] .orient-port .ic-code b{font-size:140px}
+.ic-chip{font:700 13px 'Space Grotesk','Space Mono',monospace;font-style:normal;letter-spacing:3px;padding:8px 14px;background:var(--c-a);color:#fff;border:3px solid #111;border-radius:10px;box-shadow:3px 3px 0 #111;transform:rotate(-4deg);margin-bottom:10px;white-space:nowrap}
+[data-theme=brutal] .ic-info{border-top:4px solid #111;padding-top:16px;gap:10px 24px}
+[data-theme=brutal] .orient-land .ic-row:nth-child(n){grid-column:auto}
+[data-theme=brutal] .ic-row:nth-child(1){grid-column:span 2!important}
+[data-theme=brutal] .ic-row span{font:700 11px 'Space Grotesk','Space Mono',monospace;letter-spacing:4px;color:#666}
+[data-theme=brutal] .ic-row b{font-size:26px;font-weight:900}
+[data-theme=brutal] .orient-land .ic-row:nth-child(1) b{font-size:30px}
+[data-theme=brutal] .ic-row b.mono{font-family:'Space Mono',monospace;font-size:22px;font-weight:700}
+[data-theme=brutal] .orient-port .ic-row b{font-size:32px}[data-theme=brutal] .orient-port .ic-row b.mono{font-size:26px}
+[data-theme=brutal] .idcard>.ic-foot{flex:0 0 auto;flex-direction:row;justify-content:space-between;align-items:center;height:56px;padding:0 34px;background:#111;color:#ffd60a;gap:12px}
+.ic-made{font:700 13px 'Space Mono',monospace;letter-spacing:3px;display:flex;align-items:center;gap:8px}
+[data-theme=brutal] .ic-foot .ic-serial{color:#fff;letter-spacing:4px;font-size:12px}
+.hrt{width:.95em;height:.95em}
+.ic-logo{padding:5px 8px 6px;border-width:3px;border-radius:11px;font-size:12px;gap:3px}
+.ic-logo .hrt{width:12px;height:12px}
+[data-theme=brutal] .ic-qr small .hrt{width:13px;height:13px}
+.ic-made .hrt{width:15px;height:15px}
+[data-theme=brutal] .orient-port .ic-main{align-content:space-evenly;padding-top:30px;padding-bottom:30px;row-gap:30px}
+[data-theme=brutal] .orient-port .ic-info{gap:22px 24px;padding-top:26px}
+[data-theme=brutal] .orient-port .ic-row b{font-size:36px}
+[data-theme=brutal] .orient-port .ic-row b.mono{font-size:30px}
+[data-theme=brutal] .orient-port .ic-row span{font-size:12px}
+.ic-logo{flex-direction:row!important;align-items:center;gap:5px!important;padding:4px 8px!important;font-size:11px!important;border-width:3px!important;border-radius:10px!important}
+.ic-logo b{color:#ffd60a}.ic-logo b.y{color:#fff}
+.ic-logo .hrt{width:11px!important;height:11px!important}
+[data-theme=brutal] .orient-port .ic-main{grid-template-columns:minmax(0,1fr) 236px}
+[data-theme=brutal] .orient-land .ic-main{grid-template-columns:236px minmax(0,1fr)}
+[data-theme=brutal] .ic-code{min-width:0}
+[data-theme=brutal] .orient-port .ic-code{flex-direction:column;align-items:flex-start;justify-content:center;gap:14px}
+[data-theme=brutal] .orient-port .ic-chip{margin:0 0 0 4px}
+[data-theme=brutal] .ic-info{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

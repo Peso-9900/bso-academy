@@ -6,6 +6,7 @@ import '@fontsource/cairo/latin-700.css';
 import '@fontsource/cairo/latin-900.css';
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/space-grotesk/latin-700.css';
 import './style.css';
 import './cards.css';
 import { renderAdmin } from './admin.js';

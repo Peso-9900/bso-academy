@@ -40,7 +40,7 @@ export function renderBooking(wrap, theme) {
   const demo = new URLSearchParams(location.search).get('demo');
   if (demo) {
     const g = demo === 'a' ? 'A' : 'B';
-    showCard(wrap, theme, { id: 'demo', code: g + '7', seq: 7, grade: g, full_name: 'محمد أحمد علي حسن', phone: '01012345678', guardian_phone: '01198765432', created_at: new Date().toISOString() }, true, true);
+    showCard(wrap, theme, { id: 'demo', code: g + '7', seq: 7, grade: g, full_name: 'محمد أحمد علي حسن', mode: demo === 'a' ? 'center' : 'online', phone: '01012345678', guardian_phone: '01198765432', created_at: new Date().toISOString() }, true, true);
     return;
   }
   const saved = !PREVIEW && JSON.parse(localStorage.getItem('bso_card') || 'null');
@@ -68,9 +68,9 @@ export function renderBooking(wrap, theme) {
     let data, error = null;
     if (PREVIEW) { // design preview only: nothing is written to the database
       const g = year === 'first' ? 'A' : 'B';
-      data = { id: 'preview', code: g + (1 + Math.floor(Math.random() * 9)), grade: g, name, phone, guardian_phone: guardian, created_at: new Date().toISOString() };
+      data = { id: 'preview', code: g + (1 + Math.floor(Math.random() * 9)), grade: g, name, phone, guardian_phone: guardian, mode: form.mode.value, created_at: new Date().toISOString() };
     } else {
-      ({ data, error } = await sb.rpc('book_spot', { p_name: name, p_phone: phone, p_guardian: guardian, p_year: year }));
+      ({ data, error } = await sb.rpc('book_spot', { p_name: name, p_phone: phone, p_guardian: guardian, p_year: year, p_mode: form.mode.value === 'online' ? 'online' : 'center' }));
     }
     if (error) {
       btn.disabled = false; btn.classList.remove('loading'); btn.firstElementChild.textContent = 'تأكيد الحجز';
