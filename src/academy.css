@@ -301,3 +301,9 @@ html[data-lang=en] .tabs{direction:ltr}
  html[data-theme=brutal] .bcards{max-width:1160px;margin-inline:auto}
  .paysec{max-width:1160px}
 }
+.plogo{object-fit:contain;display:block}
+.plogo--w{width:auto;height:44px;border:0;box-shadow:none;background:none;border-radius:0;max-width:130px}
+.pm.etisalat .plogo--w{height:36px}
+.ico{vertical-align:-.2em;flex:none}.ti .ico{width:1.3em;height:1.3em}
+.tile .ti .ico{width:30px;height:30px}
+#bbar button .ti .ico{width:24px;height:24px}

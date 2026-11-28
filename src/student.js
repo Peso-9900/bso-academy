@@ -4,7 +4,7 @@ import { downloadCertPdf } from './cert.js';
 import { t } from './i18n.js';
 import { controls, installBtn, installCard } from './pwa.js';
 import { startCountdown, icsOf } from './community.js';
-import { mountShell, unmountShell, tabBtn } from './shell.js';
+import { mountShell, unmountShell, tabBtn, IC } from './shell.js';
 let cdTimer = null;
 const KEY = 'peso_student_token';
 const toEn = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -169,7 +169,7 @@ function portal(app, d, tok) {
       const ann = d.announcements.map((a) => `<article class="item ${a.pinned ? 'pin' : ''}"><div class="item__h"><b>${a.pinned ? '📌 ' : ''}${esc(a.title)}</b><span class="dim mono" dir="ltr">${fmtDay(a.created_at)}</span></div><p>${esc(a.body)}</p></article>`).join('') || '<p class="empty">مفيش إعلانات دلوقتي.</p>';
       const next = tasks.filter((t) => !t.submitted_at && t.due_at && new Date(t.due_at) > new Date()).slice(0, 3).map((t) => `<li>${esc(t.title)} <span class="dim">· ${fmtD(t.due_at)}</span></li>`).join('');
       const openQ = (d.quizzes || []).filter((q) => q.kind === 'manual' ? mState(q) === 'open' : q.best === null || q.best === undefined).length; const pendT = tasks.filter((t) => !t.submitted_at).length;
-      const tiles = `<div class="tiles">${[['tasks', '📌', 'تاسكات مستنياك', pendT], ['quiz', '📝', 'كويزات متاحة', openQ], ['code', '💻', 'محرر الكود', ''], ['forum', '💬', 'اسأل في المنتدى', ''], ['pay', '💳', me.locked ? 'فعّل اشتراكك' : 'الدفع', me.locked ? '!' : '']].map(([k, i, l, n]) => `<button class="tile" data-go="${k}"><span class="ti">${i}</span><b>${l}</b>${n !== '' ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
+      const tiles = `<div class="tiles">${[['tasks', IC.tasks, 'تاسكات مستنياك', pendT], ['quiz', IC.quiz, 'كويزات متاحة', openQ], ['code', IC.code, 'محرر الكود', ''], ['forum', IC.forum, 'اسأل في المنتدى', ''], ['pay', IC.pay, me.locked ? 'فعّل اشتراكك' : 'الدفع', me.locked ? '!' : '']].map(([k, i, l, n]) => `<button class="tile" data-go="${k}"><span class="ti">${i}</span><b>${l}</b>${n !== '' ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
       return `${tiles}${installCard()}<div class="pcard pad onboard"><div><b>🚀 جديد في البرمجة؟ ابدأ من هنا</b><p class="dim">مسار خطوة بخطوة من الصفر، مع محرر كود وتمارين بتتصحح لوحدها.</p></div><button class="btn btn--sm" data-go="path">طريقي ←</button> <button class="btn btn--sm" data-go="code">محرر الكود</button></div>${sessionCard()}<h3 class="sec">الإعلانات</h3>${ann}${next ? `<h3 class="sec">تاسكات جاية</h3><ul class="list">${next}</ul>` : ''}
       <div class="stats3"><div><b class="mono">${doneN}/${mats.length}</b><span>مواد خلصتها</span></div><div><b class="mono">${subN}/${tasks.length}</b><span>تاسكات سلّمتها</span></div><div><b class="mono">${att.length ? Math.round((pres / att.length) * 100) + '%' : '-'}</b><span>حضورك</span></div></div>`;
     },

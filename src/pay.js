@@ -1,9 +1,11 @@
 import { sb } from './supabase.js';
 import { esc, fmtD, toast, copyText } from './ui.js';
 
+import etisalatUrl from './logos/etisalat.svg';
+import orangeUrl from './logos/orange.svg';
 export const LOGO = {
-  etisalat: '<svg viewBox="0 0 64 64" class="plogo" aria-label="Etisalat"><rect width="64" height="64" rx="14" fill="#e60000"/><text x="32" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="30" fill="#fff">e&amp;</text></svg>',
-  orange: '<svg viewBox="0 0 64 64" class="plogo" aria-label="Orange"><rect width="64" height="64" rx="6" fill="#ff7900"/><rect x="6" y="46" width="12" height="12" fill="#fff" opacity="0"/><text x="6" y="56" font-family="Arial,sans-serif" font-weight="700" font-size="13" fill="#fff">orange</text></svg>',
+  etisalat: `<img src="${etisalatUrl}" class="plogo plogo--w" alt="Etisalat Cash by e&" />`,
+  orange: `<img src="${orangeUrl}" class="plogo" alt="Orange Cash" />`,
 };
 export const MNAME = { etisalat: 'اتصالات كاش', orange: 'أورنج كاش' };
 const ST = { pending: ['⏳ بتتراجع', 'wait'], approved: ['✅ اتقبلت', 'ok'], rejected: ['❌ اترفضت', 'bad'] };
