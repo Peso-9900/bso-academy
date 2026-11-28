@@ -11,6 +11,9 @@ import './style.css';
 import './cards.css';
 import { renderAdmin } from './admin.js';
 import { renderStudent } from './student.js';
+import { renderCourses } from './courses.js';
+import { sb } from './supabase.js';
+import { bannerHTML } from './ui.js';
 import './academy.css';
 import { renderBooking, PREVIEW } from './core.js';
 
@@ -20,7 +23,7 @@ let theme = null; let view = '';
 
 async function route() {
   const h = location.hash;
-  const v = h.startsWith('#/admin') && !PREVIEW ? 'admin' : h.startsWith('#/student') && !PREVIEW ? 'student' : 'landing';
+  const v = h.startsWith('#/admin') && !PREVIEW ? 'admin' : h.startsWith('#/student') && !PREVIEW ? 'student' : h.startsWith('#/courses') && !PREVIEW ? 'courses' : 'landing';
   if (v === view) return;
   view = v; window.scrollTo(0, 0);
   document.documentElement.dataset.theme = THEME;
@@ -28,9 +31,11 @@ async function route() {
   document.body.classList.toggle('ac-mode', v !== 'landing');
   if (v === 'admin') return renderAdmin(app, theme.brand);
   if (v === 'student') return renderStudent(app);
+  if (v === 'courses') return renderCourses(app);
   app.innerHTML = theme.landing();
   renderBooking(document.getElementById('bookwrap'), theme);
   theme.init && theme.init();
+  if (!PREVIEW) sb.rpc('public_info').then(({ data }) => { const h = bannerHTML(data && data.banner); if (h && v === view) document.querySelector('.bnav')?.insertAdjacentHTML('afterend', h); });
   if (PREVIEW) document.body.insertAdjacentHTML('beforeend', `<div class="pvtag mono" dir="ltr">DESIGN PREVIEW · ${THEME.toUpperCase()} · demo only</div>`);
 }
 addEventListener('hashchange', route);

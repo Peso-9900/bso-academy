@@ -1,9 +1,86 @@
 import { sb } from './supabase.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
-import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast } from './ui.js';
+import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
+import { downloadCertPdf } from './cert.js';
+
+
+const MB = 1048576;
+async function uploadFile(file, say) {
+  const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
+  const base = crypto.randomUUID();
+  const pub = (p) => sb.storage.from('materials').getPublicUrl(p).data.publicUrl;
+  if (file.size <= 45 * MB) {
+    say(`بيرفع ${fmtSize(file.size)}...`);
+    const path = `${base}.${ext}`;
+    const up = await sb.storage.from('materials').upload(path, file, { contentType: file.type || 'application/octet-stream' });
+    if (up.error) throw new Error(up.error.message);
+    return { url: pub(path), parts: null };
+  }
+  const CH = 32 * MB; const n = Math.ceil(file.size / CH); const parts = [];
+  for (let i = 0; i < n; i++) {
+    say(`بيرفع جزء ${i + 1} من ${n} (${fmtSize(file.size)})... متقفلش الصفحة`);
+    let path = '';
+    let ok = false, last = null;
+    for (let t = 0; t < 3 && !ok; t++) {
+      path = `${base}/part-${String(i).padStart(3, '0')}${t ? '-r' + t : ''}.bin`;
+      const up = await sb.storage.from('materials').upload(path, file.slice(i * CH, Math.min(file.size, (i + 1) * CH)), { contentType: 'application/octet-stream' });
+      if (up.error) last = up.error; else ok = true;
+    }
+    if (!ok) { if (parts.length) await sb.storage.from('materials').remove(parts.map((p) => decodeURIComponent(p.url.split('/materials/')[1]))); throw new Error(last.message); }
+    parts.push({ url: pub(path), size: Math.min(CH, file.size - i * CH) });
+  }
+  return { url: parts[0].url, parts };
+}
+function parseQuiz(txt) {
+  const out = []; const errs = [];
+  txt.replace(/\r/g, '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).forEach((blk, bi) => {
+    const lines = blk.split('\n').map((l) => l.trim()).filter(Boolean);
+    const q = lines.shift().replace(/^\d+[\.\-\)]\s*/, '');
+    const opts = []; let a = -1; let e = '';
+    lines.forEach((l) => {
+      if (/^(شرح|ش|>)\s*[:：]?/.test(l) && !/^[-•]/.test(l)) { e = l.replace(/^(شرح|ش|>)\s*[:：]?\s*/, ''); return; }
+      let t = l.replace(/^[-•*]\s*/, '');
+      const right = /(\*|✓|✔)\s*$/.test(t);
+      t = t.replace(/\s*(\*|✓|✔)\s*$/, '');
+      if (right) a = opts.length;
+      opts.push(t);
+    });
+    if (opts.length < 2) errs.push(`السؤال ${bi + 1}: محتاج اختيارين على الأقل`);
+    else if (a < 0) errs.push(`السؤال ${bi + 1}: علّم الإجابة الصح بنجمة * في آخر الاختيار`);
+    else out.push({ q, options: opts, a, e });
+  });
+  return { qs: out, errs };
+}
+const waPhone = (p) => '2' + String(p).replace(/^\+?2?/, '').replace(/^0?/, '0');
+function reportData(r, month) {
+  const inM = (d) => String(d || '').slice(0, 7) === month;
+  const att = S.att.filter((x) => x.booking_id === r.id && inM(x.day));
+  const pres = att.filter((x) => x.status === 'present').length, late = att.filter((x) => x.status === 'late').length, abs = att.filter((x) => x.status === 'absent').length;
+  const tasksM = S.tasks.filter((t) => inM(t.created_at) && (t.grp === 'all' || t.grp === r.grade) && (t.mode === 'all' || t.mode === r.mode));
+  const subs = S.subs.filter((x) => x.booking_id === r.id && tasksM.find((t) => t.id === x.task_id));
+  const graded = subs.filter((x) => x.score !== null);
+  const avg = graded.length ? Math.round(graded.reduce((a, x) => a + (x.score / (S.tasks.find((t) => t.id === x.task_id).max_score || 10)) * 100, 0) / graded.length) : null;
+  const qa = S.qa.filter((x) => x.booking_id === r.id && inM(x.updated_at));
+  const qavg = qa.length ? Math.round(qa.reduce((a, x) => a + (x.score / x.total) * 100, 0) / qa.length) : null;
+  const pts = (S.pts.find((p) => p.booking_id === r.id) || {}).pts || 0;
+  return { att: att.length, pres, late, abs, tasks: tasksM.length, sent: subs.length, avg, quizzes: qa.length, qavg, pts };
+}
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function reportText(r, month, note) {
+  const d = reportData(r, month); const [y, m] = month.split('-');
+  const pct = d.att ? Math.round(((d.pres + d.late) / d.att) * 100) : null;
+  const L = [`السلام عليكم ورحمة الله، ولي أمر الطالب/ـة ${r.full_name}`, `تقرير شهر ${MONTHS[+m - 1]} ${y} من كود بوي (الكود ${r.code}):`, ''];
+  L.push(d.att ? `📅 الحضور: حضر ${d.pres + d.late} حصة من ${d.att} (${pct}%)${d.late ? `، منها ${d.late} متأخر` : ''}${d.abs ? `، وغاب ${d.abs}` : ''}` : '📅 الحضور: لسه مفيش حضور مسجّل في الشهر ده');
+  L.push(d.tasks ? `📝 التاسكات: سلّم ${d.sent} من ${d.tasks}${d.avg !== null ? `، ومتوسط درجاته ${d.avg}%` : ''}` : '📝 التاسكات: مفيش تاسكات في الشهر ده');
+  L.push(d.quizzes ? `🧠 الكويزات: حل ${d.quizzes}، بمتوسط ${d.qavg}%` : '🧠 الكويزات: لسه ماحلش كويزات');
+  L.push(`⭐ نقاطه الإجمالية: ${d.pts}`);
+  if (note && note.trim()) L.push('', `ملاحظة المدرّس: ${note.trim()}`);
+  L.push('', 'مع تحيات Peso · كود بوي');
+  return L.join('\n');
+}
 
 let BRAND = WM + '<small>BY PESO</small>';
-const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: new Date().toISOString().slice(0, 10), agrade: '' };
+const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: new Date().toISOString().slice(0, 10), agrade: '', quizzes: [], qa: [], kb: [], sess: [], certs: [], settings: {}, chat: [], pts: [], cgrade: 'A', rmonth: new Date().toISOString().slice(0, 7), rnote: {} };
 
 export async function renderAdmin(app, brand) {
   if (brand) BRAND = brand;
@@ -29,22 +106,31 @@ function loginView(app) {
 }
 
 async function loadAll() {
-  const [b, m, t, s, a, at, d] = await Promise.all([
-    sb.from('bookings').select('id,code,grade,seq,full_name,phone,guardian_phone,created_at,mode,last_login,admin_note').order('seq', { ascending: false }),
+  const [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt] = await Promise.all([
+    sb.from('bookings').select('id,code,grade,seq,full_name,phone,guardian_phone,created_at,mode,last_login,admin_note,chat_muted').order('seq', { ascending: false }),
     sb.from('materials').select('*').order('created_at', { ascending: false }),
     sb.from('tasks').select('*').order('created_at', { ascending: false }),
     sb.from('submissions').select('*'),
     sb.from('announcements').select('*').order('created_at', { ascending: false }),
     sb.from('attendance').select('*'),
     sb.from('material_done').select('*'),
+    sb.from('quizzes').select('*').order('created_at', { ascending: false }),
+    sb.from('quiz_attempts').select('*'),
+    sb.from('kb_items').select('*').order('created_at', { ascending: false }),
+    sb.from('class_sessions').select('*').order('starts_at', { ascending: true }),
+    sb.from('certificates').select('*').order('issued_at', { ascending: false }),
+    sb.from('site_settings').select('*'),
+    sb.from('chat_messages').select('*').order('created_at', { ascending: false }).limit(200),
+    sb.rpc('admin_points'),
   ]);
-  const err = [b, m, t, s, a, at, d].find((x) => x.error);
+  const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt].find((x) => x.error);
   if (err) return err.error;
-  Object.assign(S, { rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data });
+  const settings = {}; st.data.forEach((x) => { settings[x.key] = x.value; });
+  Object.assign(S, { rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data, quizzes: qz.data, qa: qa.data, kb: kb.data, sess: se.data, certs: ce.data, settings, chat: ch.data, pts: pt.data });
   return null;
 }
 
-const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['ann', 'الإعلانات'], ['att', 'الحضور']];
+const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ann', 'الإعلانات'], ['att', 'الحضور'], ['site', 'الموقع']];
 const grpOpts = (v = 'all') => ['all', 'A', 'B'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'كل المجموعات', A: 'A · أولى', B: 'B · تانية' }[g]}</option>`).join('');
 const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'سنتر + أونلاين', center: 'سنتر بس', online: 'أونلاين بس' }[g]}</option>`).join('');
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
@@ -52,7 +138,8 @@ const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + M
 async function shell(app) {
   app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
   <div class="acwrap wide"><div class="tabs" id="tabs">${TABS.map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
-  <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>`;
+  <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>
+  <div class="modal" id="rmodal" hidden><div class="modal__box rbox"><button class="modal__x" id="rx">×</button><div class="pcard pad" id="rbody"></div></div></div>`;
   const pane = document.getElementById('pane');
   const err = await loadAll();
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
@@ -62,6 +149,8 @@ async function shell(app) {
   document.getElementById('refresh').onclick = reload;
   document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); loginView(app); };
   document.getElementById('mx').onclick = () => { document.getElementById('modal').hidden = true; };
+  document.getElementById('rx').onclick = () => { document.getElementById('rmodal').hidden = true; };
+  document.getElementById('rmodal').onclick = (e) => { if (e.target.id === 'rmodal') e.currentTarget.hidden = true; };
   document.getElementById('modal').onclick = (e) => { if (e.target.id === 'modal') e.currentTarget.hidden = true; };
   const guard = async (p, ok) => { const { error } = await p; if (error) { toast(error.message, true); return false; } if (ok) toast(ok); await reload(); return true; };
 
@@ -72,7 +161,7 @@ async function shell(app) {
     else if (d.fm !== undefined) { S.mode = d.fm; draw(); }
     else if (d.card) { const r = S.rows.find((x) => x.id === d.card); document.getElementById('modal').hidden = false; const mc = mountResponsiveCard(document.getElementById('mstage'), { ...r, guardian_phone: r.guardian_phone }, BRAND); document.getElementById('mdl').onclick = () => downloadCard(mc.node(), r.code); }
     else if (d.del) { const r = S.rows.find((x) => x.id === d.del); if (confirm(`حذف ${r.full_name} (${r.code})؟ هيتمسح معاه تسليماته وحضوره. الكود مش هيتعاد.`)) guard(sb.from('bookings').delete().eq('id', r.id), 'اتحذف'); }
-    else if (d.delmat) { if (confirm('حذف المحتوى ده؟')) { const m = S.mats.find((x) => x.id === d.delmat); if (m.url.includes('/storage/v1/object/public/materials/')) await sb.storage.from('materials').remove([decodeURIComponent(m.url.split('/materials/')[1])]); guard(sb.from('materials').delete().eq('id', m.id), 'اتحذف'); } }
+    else if (d.delmat) { if (confirm('حذف المحتوى ده؟')) { const m = S.mats.find((x) => x.id === d.delmat); const urls = (m.parts && m.parts.length ? m.parts.map((p) => p.url) : [m.url]).filter((u) => u.includes('/storage/v1/object/public/materials/')); if (urls.length) await sb.storage.from('materials').remove(urls.map((u) => decodeURIComponent(u.split('/materials/')[1]))); guard(sb.from('materials').delete().eq('id', m.id), 'اتحذف'); } }
     else if (d.deltask) { if (confirm('حذف التاسك وكل التسليمات؟')) guard(sb.from('tasks').delete().eq('id', d.deltask), 'اتحذف'); }
     else if (d.delann) guard(sb.from('announcements').delete().eq('id', d.delann), 'اتحذف');
     else if (d.pin) { const a = S.anns.find((x) => x.id === d.pin); guard(sb.from('announcements').update({ pinned: !a.pinned }).eq('id', a.id)); }
@@ -80,6 +169,22 @@ async function shell(app) {
     else if (d.grade2) { const box = b.closest('.sub'); const score = box.querySelector('[name=score]').value; guard(sb.from('submissions').update({ score: score === '' ? null : +score, feedback: box.querySelector('[name=fb]').value, graded_at: score === '' ? null : new Date().toISOString() }).eq('id', d.grade2), 'اتحفظ'); }
     else if (d.att) { const [id, st] = d.att.split('|'); const ex = S.att.find((x) => x.booking_id === id && x.day === S.day); const p = ex && ex.status === st ? sb.from('attendance').delete().eq('id', ex.id) : sb.from('attendance').upsert({ booking_id: id, day: S.day, status: st }, { onConflict: 'booking_id,day' }); guard(p); }
     else if (d.attall) { const list = S.rows.filter((r) => !S.agrade || r.grade === S.agrade); guard(sb.from('attendance').upsert(list.map((r) => ({ booking_id: r.id, day: S.day, status: 'present' })), { onConflict: 'booking_id,day' }), 'الكل حاضر'); }
+    else if (d.delquiz) { if (confirm('حذف الكويز ونتايجه؟')) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
+    else if (d.delkb) guard(sb.from('kb_items').delete().eq('id', d.delkb), 'اتحذف');
+    else if (d.delcls) guard(sb.from('class_sessions').delete().eq('id', d.delcls), 'اتحذف');
+    else if (d.delchat) guard(sb.from('chat_messages').delete().eq('id', d.delchat), 'اتحذفت');
+    else if (d.mute) { const r = S.rows.find((x) => x.id === d.mute); guard(sb.from('bookings').update({ chat_muted: !r.chat_muted }).eq('id', r.id), r.chat_muted ? 'اتفتح الشات للطالب' : 'اتكتم الطالب'); }
+    else if (d.cg) { S.cgrade = d.cg; draw(); }
+    else if (d.cert) { const r = S.rows.find((x) => x.id === d.cert); const course = prompt(`اسم الكورس اللي ${r.full_name} أتمّه؟`, 'كورس البرمجة من الصفر'); if (course === null) return; guard(sb.from('certificates').insert({ booking_id: r.id, course: course.trim() }), 'اتصدرت الشهادة ✓'); }
+    else if (d.certdl) { const c = S.certs.find((x) => x.id === d.certdl); const r = S.rows.find((x) => x.id === c.booking_id); b.disabled = true; try { await downloadCertPdf({ ...c, name: r.full_name }); } catch { toast('حصلت مشكلة', true); } b.disabled = false; }
+    else if (d.delcert) { if (confirm('حذف الشهادة؟')) guard(sb.from('certificates').delete().eq('id', d.delcert), 'اتحذفت'); }
+    else if (d.rep) {
+      const r = S.rows.find((x) => x.id === d.rep); const box = document.getElementById('rbody'); document.getElementById('rmodal').hidden = false;
+      const paint = () => { const txt = reportText(r, S.rmonth, S.rnote[r.id] || ''); box.innerHTML = `<h3>تقرير ${esc(r.full_name)} · ${S.rmonth}</h3><p class="dim">ده مجرد مسودة جاهزة. الموقع مابيبعتش حاجة لأي حد. انسخها وابعتها إنت لولي الأمر.</p><textarea id="rnote" rows="2" placeholder="ملاحظة تضيفها (اختياري)">${esc(S.rnote[r.id] || '')}</textarea><textarea id="rtxt" rows="11" class="rtxt">${esc(txt)}</textarea><div class="rowact"><button class="btn" id="rcopy">نسخ النص</button><a class="btn btn--sm" id="rwa" target="_blank" rel="noopener" href="https://wa.me/${waPhone(r.guardian_phone)}?text=${encodeURIComponent(txt)}">فتح واتساب ولي الأمر</a></div>`; };
+      paint();
+      box.oninput = (ev) => { if (ev.target.id === 'rnote') { S.rnote[r.id] = ev.target.value; const t = reportText(r, S.rmonth, ev.target.value); document.getElementById('rtxt').value = t; document.getElementById('rwa').href = `https://wa.me/${waPhone(r.guardian_phone)}?text=${encodeURIComponent(t)}`; } else if (ev.target.id === 'rtxt') document.getElementById('rwa').href = `https://wa.me/${waPhone(r.guardian_phone)}?text=${encodeURIComponent(ev.target.value)}`; };
+      box.onclick = async (ev) => { if (ev.target.id === 'rcopy') toast(await copyText(document.getElementById('rtxt').value) ? 'اتنسخ ✓' : 'مقدرتش أنسخ', false); };
+    }
     else if (d.csv) {
       const lines = [['code', 'name', 'year', 'mode', 'phone', 'guardian_phone', 'booked_at'].join(',')].concat(S.rows.map((r) => [r.code, r.full_name, GL[r.grade], MODE_L[r.mode], r.phone, r.guardian_phone, r.created_at].map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')));
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'peso-students.csv'; a.click();
@@ -89,6 +194,7 @@ async function shell(app) {
     const t = e.target;
     if (t.dataset.mode) guard(sb.from('bookings').update({ mode: t.value }).eq('id', t.dataset.mode), 'اتغير');
     else if (t.id === 'aday') { S.day = t.value; draw(); }
+    else if (t.id === 'rmonth') { S.rmonth = t.value || S.rmonth; draw(); }
     else if (t.id === 'agrade') { S.agrade = t.value; draw(); }
   });
   pane.addEventListener('submit', async (e) => {
@@ -96,26 +202,54 @@ async function shell(app) {
     try {
       if (f.id === 'fmat') {
         let url = f.url.value.trim(); const kind = f.kind.value;
+        let parts = null, size = null, filename = null;
         if (kind === 'note') {
           const file = f.file.files[0];
           if (file) {
-            if (file.size > 25 * 1024 * 1024) return toast('الملف أكبر من 25MB', true);
-            const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const path = `${crypto.randomUUID()}.${ext}`;
-            const up = await sb.storage.from('materials').upload(path, file, { contentType: file.type || 'application/pdf' });
-            if (up.error) return toast(up.error.message, true);
-            url = sb.storage.from('materials').getPublicUrl(path).data.publicUrl;
+            if (file.size > 900 * MB) return toast('الملف أكبر من 900MB. قسّمه لملفين.', true);
+            try { const r = await uploadFile(file, (t) => { if (btn) btn.textContent = t; }); url = r.url; parts = r.parts; size = file.size; filename = file.name; } catch (er) { return toast('الرفع فشل: ' + er.message, true); }
           }
         }
         if (!url) return toast('ارفع ملف أو حط لينك', true);
         if (kind === 'video' && !ytEmbed(url)) return toast('حط لينك يوتيوب صحيح', true);
-        await guard(sb.from('materials').insert({ kind, title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, url, lesson: +f.lesson.value || 0 }), 'اتضاف ✓');
+        await guard(sb.from('materials').insert({ kind, title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, url, lesson: +f.lesson.value || 0, parts, size_bytes: size, filename }), 'اتضاف ✓');
       } else if (f.id === 'ftask') {
         await guard(sb.from('tasks').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, max_score: +f.max.value || 10, due_at: f.due.value ? new Date(f.due.value).toISOString() : null }), 'اتضاف ✓');
+      } else if (f.id === 'fquiz') {
+        const { qs, errs } = parseQuiz(f.qtext.value);
+        if (errs.length) return toast(errs[0], true);
+        if (!qs.length) return toast('اكتب سؤال واحد على الأقل', true);
+        await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs }), `اتنشر ✓ (${qs.length} سؤال)`);
+      } else if (f.id === 'fkb') {
+        const kind = f.kind.value;
+        if (kind === 'snippet' && !f.code.value.trim()) return toast('حط الكود', true);
+        if (kind === 'qa' && !f.body.value.trim()) return toast('اكتب الإجابة', true);
+        await guard(sb.from('kb_items').insert({ kind, title: f.title.value.trim(), body: f.body.value.trim(), code: kind === 'snippet' ? f.code.value : '', lang: f.lang.value.trim(), grp: f.grp.value, mode: f.mode.value }), 'اتضاف ✓');
+      } else if (f.id === 'fcls') {
+        if (!f.at.value) return toast('اختار الميعاد', true);
+        const weeks = Math.max(1, Math.min(26, +f.weeks.value || 1)); const rows = [];
+        for (let i = 0; i < weeks; i++) { const d0 = new Date(f.at.value); d0.setDate(d0.getDate() + 7 * i); rows.push({ title: f.title.value.trim(), grp: f.grp.value, mode: f.mode.value, starts_at: d0.toISOString(), duration_min: +f.dur.value || 90, link: f.link.value.trim(), place: f.place.value.trim(), note: f.note.value.trim() }); }
+        await guard(sb.from('class_sessions').insert(rows), weeks > 1 ? `اتضافت ${weeks} حصص ✓` : 'اتضافت ✓');
+      } else if (f.id === 'fchat') {
+        const v = f.m.value.trim(); if (!v) return;
+        const ok = await guard(sb.from('chat_messages').insert({ grp: S.cgrade, author: 'Peso', is_teacher: true, body: v }));
+        if (ok) { f.m.value = ''; }
+      } else if (f.id === 'fbanner') {
+        await guard(sb.from('site_settings').upsert({ key: 'banner', value: { on: f.on.checked, text: f.text.value.trim(), link: f.link.value.trim() }, updated_at: new Date().toISOString() }), 'اتحفظ ✓ (بيظهر في الموقع والبوابة)');
+      } else if (f.id === 'fpub') {
+        const lines = (v) => v.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim()));
+        const val = {
+          about: f.about.value.trim(),
+          courses: lines(f.courses.value).map(([title, desc, meta]) => ({ title: title || '', desc: desc || '', meta: meta || '' })),
+          groups: lines(f.groups.value).map(([name, when, mode]) => ({ name: name || '', when: when || '', mode: mode || '' })),
+          prices: lines(f.prices.value).map(([label, price, note]) => ({ label: label || '', price: price || '', note: note || '' })),
+          faq: lines(f.faq.value).map(([q, a]) => ({ q: q || '', a: a || '' })),
+        };
+        await guard(sb.from('site_settings').upsert({ key: 'public', value: val, updated_at: new Date().toISOString() }), 'اتحفظ ✓ (صفحة الكورسات اتحدّثت)');
       } else if (f.id === 'fann') {
         await guard(sb.from('announcements').insert({ title: f.title.value.trim(), body: f.body.value.trim(), grp: f.grp.value, mode: f.mode.value, pinned: f.pinned.checked }), 'اتنشر ✓');
       }
-    } finally { if (btn) btn.disabled = false; }
+    } finally { if (btn) { btn.disabled = false; btn.textContent = f.id === 'fmat' ? 'إضافة' : btn.textContent; } }
   });
   draw();
 }
@@ -147,7 +281,7 @@ const V = {
     <label class="field"><span>العنوان</span><input name="title" required /></label>
     <label class="field"><span>وصف (اختياري)</span><input name="desc" /></label>
     <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
-    <label class="field"><span>ملف المذكرة (PDF حتى 25MB)</span><input name="file" type="file" accept="application/pdf,image/*" /></label>
+    <label class="field"><span>ملف المذكرة (أي حجم لحد 900MB)</span><input name="file" type="file" accept="application/pdf,image/*,.zip,.rar,.pptx,.docx,.txt" /></label>
     <label class="field"><span>لينك (يوتيوب غير مدرج، أو لينك)</span><input name="url" dir="ltr" class="mono" placeholder="https://..." /></label>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
     <button class="btn btn--block" type="submit">إضافة</button></form>
@@ -182,3 +316,79 @@ const V = {
     ${list.map((r) => `<div class="attrow"><span><b class="code mono">${esc(r.code)}</b> ${esc(r.full_name)} <small class="dim">${MODE_L[r.mode]}</small></span><div class="seg">${[['present', 'حاضر'], ['late', 'متأخر'], ['absent', 'غايب']].map(([k, l]) => `<button data-att="${r.id}|${k}" class="${st(r.id) === k ? 'on ' + k : ''}">${l}</button>`).join('')}</div></div>`).join('') || '<p class="empty">مفيش طلاب.</p>'}`;
   },
 };
+
+const QEX = `إيه ناتج 2 + 2 في بايثون؟
+- 3
+- 4 *
+- 22
+شرح: الجمع الحسابي بيطلع 4
+
+أنهي دالة بتطبع في بايثون؟
+- print() *
+- echo()
+- write()`;
+const sfx = (s, k, d = '') => (S.settings[s] || {})[k] ?? d;
+Object.assign(V, {
+  quiz() {
+    return `<div class="two2"><form class="pcard pad form" id="fquiz"><h3>كويز جديد (بيتصحح لوحده)</h3>
+    <label class="field"><span>العنوان</span><input name="title" required /></label><label class="field"><span>وصف (اختياري)</span><input name="desc" /></label>
+    <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
+    <label class="field"><span>الأسئلة</span><textarea name="qtext" rows="12" required placeholder="${esc(QEX)}">${esc(QEX)}</textarea></label>
+    <p class="dim">كل سؤال في فقرة منفصلة (سطر فاضي بينهم). الاختيارات بتبدأ بـ - والإجابة الصح بنجمة * في آخر الاختيار. "شرح:" اختياري.</p>
+    <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
+    <button class="btn btn--block" type="submit">نشر الكويز</button></form>
+    <div>${S.quizzes.map((q) => { const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
+  },
+  kb() {
+    return `<div class="two2"><form class="pcard pad form" id="fkb"><h3>إضافة للمكتبة</h3>
+    <label class="field"><span>النوع</span><select name="kind" onchange="document.getElementById('kbcode').hidden=this.value!=='snippet'"><option value="qa">سؤال وإجابة (بنك الأسئلة)</option><option value="snippet">كود جاهز (Snippet)</option></select></label>
+    <label class="field"><span>السؤال / عنوان الكود</span><input name="title" required /></label>
+    <label class="field"><span>الإجابة / شرح</span><textarea name="body" rows="4"></textarea></label>
+    <div id="kbcode" hidden><label class="field"><span>اللغة</span><input name="lang" dir="ltr" class="mono" placeholder="python / js / html" /></label><label class="field"><span>الكود</span><textarea name="code" rows="6" dir="ltr" class="mono"></textarea></label></div>
+    <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
+    <button class="btn btn--block" type="submit">إضافة</button></form>
+    <div>${S.kb.map((k) => `<article class="item"><div class="item__h"><b>${k.kind === 'qa' ? '❓' : '💻'} ${esc(k.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(k.grp, k.mode))}</span></div><p class="dim prewrap">${esc((k.kind === 'qa' ? k.body : k.code).slice(0, 160))}</p><div class="rowact"><button class="btn btn--sm red" data-delkb="${k.id}">🗑</button></div></article>`).join('') || '<p class="empty">المكتبة فاضية.</p>'}</div></div>`;
+  },
+  cls() {
+    return `<div class="two2"><form class="pcard pad form" id="fcls"><h3>حصة جديدة</h3>
+    <label class="field"><span>اسم الحصة</span><input name="title" required placeholder="مثلا: حصة المتغيرات" /></label>
+    <div class="two"><label class="field"><span>الميعاد</span><input name="at" type="datetime-local" dir="ltr" class="mono" required /></label><label class="field"><span>المدة (دقيقة)</span><input name="dur" type="number" value="90" min="10" dir="ltr" class="mono" /></label></div>
+    <label class="field"><span>لينك الأونلاين (Zoom/Meet) - بيظهر للطلاب قبلها بـ١٥ دقيقة</span><input name="link" dir="ltr" class="mono" placeholder="https://..." /></label>
+    <label class="field"><span>المكان (للسنتر)</span><input name="place" /></label><label class="field"><span>ملاحظة</span><input name="note" /></label>
+    <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
+    <label class="field"><span>كرّرها كل أسبوع لمدة (أسابيع)</span><input name="weeks" type="number" value="1" min="1" max="26" dir="ltr" class="mono" /></label>
+    <button class="btn btn--block" type="submit">إضافة</button></form>
+    <div>${S.sess.map((x) => `<article class="item ${new Date(x.starts_at) < new Date() ? 'past' : ''}"><div class="item__h"><b>🎥 ${esc(x.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(x.grp, x.mode))}</span></div><p>${fmtD(x.starts_at)} · ${x.duration_min} دقيقة</p>${x.link ? `<p class="dim mono" dir="ltr">${esc(x.link)}</p>` : ''}<div class="rowact"><button class="btn btn--sm red" data-delcls="${x.id}">🗑</button></div></article>`).join('') || '<p class="empty">لسه مفيش حصص.</p>'}</div></div>`;
+  },
+  chat() {
+    const list = S.chat.filter((m) => m.grp === S.cgrade);
+    const byId = (id) => S.rows.find((r) => r.id === id);
+    return `<div class="toolbar"><div class="seg">${['A', 'B'].map((g) => `<button data-cg="${g}" class="${S.cgrade === g ? 'on' : ''}">شات ${g}</button>`).join('')}</div></div>
+    <form class="chat__in" id="fchat"><input name="m" maxlength="600" placeholder="رُد كـ Peso (بيظهر بتاج 👑)..." autocomplete="off" /><button class="btn btn--sm" type="submit">ابعت</button></form>
+    ${list.map((m) => { const r = m.booking_id && byId(m.booking_id); return `<article class="item"><div class="item__h"><b>${m.is_teacher ? '👑 ' : ''}${esc(m.author)}${r ? ` <span class="code mono">${esc(r.code)}</span>` : ''}</b><span class="dim mono" dir="ltr">${fmtD(m.created_at)}</span></div><p class="prewrap">${esc(m.body)}</p><div class="rowact"><button class="btn btn--sm red" data-delchat="${m.id}">🗑 حذف</button>${r ? `<button class="btn btn--sm" data-mute="${r.id}">${r.chat_muted ? '🔊 فك الكتم' : '🔇 اكتم'}</button>` : ''}</div></article>`; }).join('') || '<p class="empty">لسه مفيش رسايل في الشات ده.</p>'}`;
+  },
+  rep() {
+    const list = S.rows.slice().sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);
+    return `<div class="toolbar"><label class="dim">الشهر:</label><input id="rmonth" type="month" value="${S.rmonth}" dir="ltr" class="mono" /></div>
+    <p class="dim">التقرير مسودة جاهزة للنسخ. مفيش حاجة بتتبعت لأي طالب أو ولي أمر من الموقع.</p>
+    <div class="tablewrap"><table class="tbl"><thead><tr><th>الكود</th><th>الاسم</th><th>حضور</th><th>تاسكات</th><th>كويز</th><th>نقاط</th><th></th></tr></thead><tbody>${list.map((r) => { const d = reportData(r, S.rmonth); return `<tr><td><span class="code mono">${esc(r.code)}</span></td><td>${esc(r.full_name)}</td><td class="mono">${d.att ? Math.round(((d.pres + d.late) / d.att) * 100) + '%' : '-'}</td><td class="mono">${d.sent}/${d.tasks}</td><td class="mono">${d.qavg !== null ? d.qavg + '%' : '-'}</td><td class="mono">${d.pts}</td><td class="rowact"><button class="btn btn--sm" data-rep="${r.id}">تقرير</button><button class="btn btn--sm" data-cert="${r.id}">🎓 شهادة</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">مفيش طلاب.</td></tr>'}</tbody></table></div>
+    <h3 class="sec">الشهادات الصادرة (${S.certs.length})</h3>
+    ${S.certs.map((c) => { const r = S.rows.find((x) => x.id === c.booking_id); return `<article class="item"><div class="item__h"><b>🎓 ${esc(r ? r.full_name : '?')}</b><span class="sticker mono" dir="ltr">${esc(c.serial)}</span></div><p class="dim">${esc(c.course)} · ${fmtDay(c.issued_at)}</p><div class="rowact"><button class="btn btn--sm" data-certdl="${c.id}">⬇ PDF</button><button class="btn btn--sm red" data-delcert="${c.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش شهادات.</p>'}`;
+  },
+  site() {
+    const p = S.settings.public || {}; const L = (arr, f) => (arr || []).map(f).join('\n');
+    return `<div class="two2"><div><form class="pcard pad form" id="fbanner"><h3>📣 إعلان أعلى الموقع</h3><p class="dim">شريط بيظهر فوق الصفحة الرئيسية وبوابة الطلاب وصفحة الكورسات.</p>
+    <label class="chk"><input type="checkbox" name="on" ${sfx('banner', 'on', false) ? 'checked' : ''}/> <span>شغّل الإعلان</span></label>
+    <label class="field"><span>النص</span><input name="text" maxlength="160" value="${esc(sfx('banner', 'text'))}" /></label>
+    <label class="field"><span>لينك (اختياري)</span><input name="link" dir="ltr" class="mono" value="${esc(sfx('banner', 'link'))}" placeholder="https://..." /></label>
+    <button class="btn btn--block" type="submit">حفظ</button></form>
+    <p class="dim">صفحة الكورسات العامة: <a class="ul" href="#/courses" target="_blank">/#/courses</a></p></div>
+    <form class="pcard pad form" id="fpub"><h3>🌐 صفحة الكورسات والأسعار</h3><p class="dim">النصوص دي تجريبية. عدّلها زي ما تحب. كل سطر = عنصر، والفاصل بينهم الخط العمودي |</p>
+    <label class="field"><span>نبذة عن الأكاديمية</span><textarea name="about" rows="3">${esc(p.about || '')}</textarea></label>
+    <label class="field"><span>الكورسات (عنوان | وصف | مدة)</span><textarea name="courses" rows="4">${esc(L(p.courses, (c) => `${c.title} | ${c.desc} | ${c.meta}`))}</textarea></label>
+    <label class="field"><span>المجموعات والمواعيد (اسم | المواعيد | سنتر/أونلاين)</span><textarea name="groups" rows="3">${esc(L(p.groups, (c) => `${c.name} | ${c.when} | ${c.mode}`))}</textarea></label>
+    <label class="field"><span>الأسعار (الباقة | السعر | ملاحظة)</span><textarea name="prices" rows="3">${esc(L(p.prices, (c) => `${c.label} | ${c.price} | ${c.note}`))}</textarea></label>
+    <label class="field"><span>أسئلة شائعة (سؤال | إجابة)</span><textarea name="faq" rows="3">${esc(L(p.faq, (c) => `${c.q} | ${c.a}`))}</textarea></label>
+    <button class="btn btn--block" type="submit">حفظ ونشر</button></form></div>`;
+  },
+});

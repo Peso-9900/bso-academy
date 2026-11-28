@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { toPng } from 'html-to-image';
 
-export const GRADE_LABEL = { A: 'أولى ثانوي', B: 'تانية ثانوي' };
+export const GRADE_LABEL = { A: 'أولى بكالوريا', B: 'تانية بكالوريا' };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const SIZES = { land: [856, 540], port: [540, 860] };

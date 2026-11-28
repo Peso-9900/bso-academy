@@ -20,8 +20,8 @@ export const FORM_HTML = `
     </div>
     <div class="field"><span>انت في أنهي سنة؟</span>
       <div class="years">
-        <label class="year"><input type="radio" name="year" value="first" /><div><b class="mono">A</b><strong>أولى ثانوي</strong><small>كودك هيبدأ بـ A</small></div></label>
-        <label class="year"><input type="radio" name="year" value="second" /><div><b class="mono">B</b><strong>تانية ثانوي</strong><small>كودك هيبدأ بـ B</small></div></label>
+        <label class="year"><input type="radio" name="year" value="first" /><div><b class="mono">A</b><strong>أولى بكالوريا</strong><small>كودك هيبدأ بـ A</small></div></label>
+        <label class="year"><input type="radio" name="year" value="second" /><div><b class="mono">B</b><strong>تانية بكالوريا</strong><small>كودك هيبدأ بـ B</small></div></label>
       </div>
       <em class="err" data-for="year"></em>
     </div>

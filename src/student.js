@@ -1,8 +1,10 @@
 import { sb } from './supabase.js';
-import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast } from './ui.js';
+import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast, fmtSize, copyText, bannerHTML, downloadParts } from './ui.js';
+import { downloadCertPdf } from './cert.js';
 const KEY = 'peso_student_token';
 const toEn = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const nav = (right) => `<nav class="bnav"><a class="logo" href="#top">${WM}</a>${right || ''}</nav>`;
+let chatTimer = null;
 
 export async function renderStudent(app) {
   document.body.classList.add('ac-mode');
@@ -43,11 +45,12 @@ function portal(app, d, tok) {
   const total = mats.length + tasks.length;
   const pct = total ? Math.round(((doneN + subN) / total) * 100) : 0;
   const att = d.attendance; const pres = att.filter((a) => a.status !== 'absent').length;
-  const tabs = [['home', 'الرئيسية'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['att', 'الحضور']];
+  clearInterval(chatTimer);
+  const tabs = [['home', 'الرئيسية'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['lib', 'المكتبة'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي']];
   let tab = sessionStorage.getItem('peso_tab') || 'home';
-  app.innerHTML = nav('<button class="btn btn--sm" id="out">خروج</button>') + `
+  app.innerHTML = nav('<button class="btn btn--sm" id="out">خروج</button>') + bannerHTML(d.public && d.public.banner) + `
   <div class="acwrap">
-    <section class="hello pcard"><div><span class="mono dim" dir="ltr">${esc(me.code)} · ${esc(MODE_L[me.mode])}</span><h1>أهلا يا ${esc(me.name.split(' ')[0])} 👋</h1><p>${GL[me.grade]} · مجموعة ${esc(me.grade)}</p></div>
+    <section class="hello pcard"><div><span class="mono dim" dir="ltr">${esc(me.code)} · ${esc(MODE_L[me.mode])}</span><h1>أهلا يا ${esc(me.name.split(' ')[0])} 👋</h1><p>${GL[me.grade]} · مجموعة ${esc(me.grade)}</p><p class="pts">⭐ <b class="mono">${d.points ?? 0}</b> نقطة${d.rank ? ` · الترتيب <b class="mono">#${d.rank}</b>` : ''}</p></div>
       <div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b><small>تقدمك</small></div></section>
     <div class="tabs" id="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div id="pane"></div>
@@ -57,14 +60,62 @@ function portal(app, d, tok) {
     const emb = m.kind === 'video' ? ytEmbed(m.url) : null;
     return `<article class="item" data-id="${m.id}"><div class="item__h"><b>${esc(m.title)}</b>${m.lesson ? `<span class="sticker mono" dir="ltr">L${m.lesson}</span>` : ''}</div>
       ${m.description ? `<p class="dim">${esc(m.description)}</p>` : ''}
-      ${emb ? `<div class="vid"><iframe src="${emb}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(m.url))}">${m.kind === 'note' ? '📄 افتح المذكرة' : '🔗 افتح اللينك'}</a>`}
+      ${emb ? `<div class="vid"><iframe src="${emb}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : (m.parts && m.parts.length) ? `<button class="btn btn--sm" data-parts="${m.id}">⬇ نزّل المذكرة ${m.size_bytes ? '(' + fmtSize(m.size_bytes) + ')' : ''}</button><p class="dim partmsg" id="pm-${m.id}"></p>` : `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(m.url))}">${m.kind === 'note' ? '📄 افتح المذكرة' : '🔗 افتح اللينك'}${m.size_bytes ? ' (' + fmtSize(m.size_bytes) + ')' : ''}</a>`}
       <label class="chk"><input type="checkbox" data-done="${m.id}" ${m.done ? 'checked' : ''}/> <span>خلصت ده</span></label></article>`;
   };
+  const sessionCard = () => {
+    const x = (d.sessions || [])[0]; if (!x) return '';
+    const st = new Date(x.starts_at); const live = st <= new Date() && new Date() <= new Date(st.getTime() + x.duration_min * 60000);
+    return `<article class="item sess ${live ? 'live' : ''}"><div class="item__h"><b>🎥 ${live ? 'الحصة شغالة دلوقتي' : 'الحصة الجاية'}: ${esc(x.title)}</b><span class="sticker mono" dir="ltr">${live ? 'LIVE' : 'NEXT'}</span></div>
+      <p>${fmtD(x.starts_at)} · ${x.duration_min} دقيقة${x.place ? ' · ' + esc(x.place) : ''}</p>${x.note ? `<p class="dim">${esc(x.note)}</p>` : ''}
+      ${x.link ? `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(x.link))}">ادخل الحصة أونلاين ←</a>` : x.has_link ? '<p class="dim">لينك الحصة بيظهر هنا قبل الميعاد بـ ١٥ دقيقة.</p>' : ''}</article>`;
+  };
+  let quizOpen = null; let quizRes = null;
+  const quizView = () => {
+    const qs = d.quizzes || [];
+    if (quizOpen) {
+      const z = qs.find((q) => q.id === quizOpen);
+      if (quizRes) {
+        return `<article class="item"><div class="item__h"><b>${esc(z.title)}</b><span class="sticker ok mono" dir="ltr">${quizRes.score}/${quizRes.total}</span></div>
+        <p>${quizRes.score === quizRes.total ? 'ممتاز! كله صح 🎉' : quizRes.score >= quizRes.total / 2 ? 'كويس! راجع الغلط وجرّب تاني.' : 'مفيش مشكلة، راجع الشرح وجرّب تاني.'}</p>
+        ${z.questions.map((q, i) => { const r = quizRes.review[i]; const ok = r.picked === r.correct; return `<div class="qrev ${ok ? 'ok' : 'no'}"><b>${i + 1}. ${esc(q.q)}</b><p>${ok ? '✓ إجابتك صح: ' : '✗ إجابتك: ' + (r.picked >= 0 ? esc(q.options[r.picked]) : 'مفيش') + ' · الصح: '}<b>${esc(q.options[r.correct])}</b></p>${r.explain ? `<p class="dim">${esc(r.explain)}</p>` : ''}</div>`; }).join('')}
+        <div class="rowact"><button class="btn btn--sm" data-qretry="${z.id}">جرّب تاني</button><button class="btn btn--sm" data-qback="1">رجوع</button></div></article>`;
+      }
+      return `<form class="item qform" data-qform="${z.id}"><div class="item__h"><b>${esc(z.title)}</b><span class="sticker mono" dir="ltr">${z.questions.length} Q</span></div>
+        ${z.questions.map((q, i) => `<fieldset class="qq"><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}" /><span>${esc(o)}</span></label>`).join('')}</fieldset>`).join('')}
+        <div class="rowact"><button class="btn" type="submit">سلّم الإجابات</button><button class="btn btn--sm" type="button" data-qback="1">رجوع</button></div></form>`;
+    }
+    return qs.map((q) => `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b>${q.best !== null && q.best !== undefined ? `<span class="sticker ok mono" dir="ltr">${q.best}/${q.total}</span>` : ''}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${(q.questions || []).length} سؤال${q.attempts ? ` · حاولت ${q.attempts} مرة` : ''}</p><button class="btn btn--sm" data-qopen="${q.id}">${q.attempts ? 'حاول تاني' : 'ابدأ الكويز'}</button></article>`).join('') || '<p class="empty">لسه مفيش كويزات.</p>';
+  };
+  let libQ = ''; let libK = '';
+  const libView = () => {
+    const t = libQ.trim().toLowerCase();
+    const list = (d.kb || []).filter((k) => (!libK || k.kind === libK) && (!t || (k.title + ' ' + k.body + ' ' + k.code).toLowerCase().includes(t)));
+    return `<div class="toolbar"><input id="libq" placeholder="دوّر في الأسئلة والأكواد..." value="${esc(libQ)}" /><div class="seg">${[['', 'الكل'], ['qa', 'أسئلة'], ['snippet', 'أكواد']].map(([v, l]) => `<button data-libk="${v}" class="${libK === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` +
+      (list.map((k) => k.kind === 'qa'
+        ? `<details class="item qa"><summary><b>❓ ${esc(k.title)}</b></summary><p class="prewrap">${esc(k.body)}</p></details>`
+        : `<article class="item"><div class="item__h"><b>💻 ${esc(k.title)}</b>${k.lang ? `<span class="sticker mono" dir="ltr">${esc(k.lang)}</span>` : ''}</div>${k.body ? `<p class="dim">${esc(k.body)}</p>` : ''}<pre class="code" dir="ltr">${esc(k.code)}</pre><button class="btn btn--sm" data-copy="${k.id}">نسخ الكود</button></article>`).join('') || '<p class="empty">مفيش نتايج.</p>');
+  };
+  const chatView = () => `<div class="chat"><div class="chat__list" id="chatlist"><p class="empty">جاري التحميل...</p></div>
+    ${me.muted ? '<p class="dim">الشات مقفول عليك حاليًا.</p>' : `<form class="chat__in" id="chatform"><input name="m" maxlength="600" placeholder="اسأل أو رُد على زمايلك..." autocomplete="off" /><button class="btn btn--sm" type="submit">ابعت</button></form>`}</div>
+    <p class="dim">الشات بتاع مجموعة ${esc(me.grade)} بس. الأسماء الأولى بس بتظهر. خلّي الكلام محترم.</p>`;
+  const loadChat = async () => {
+    const box = document.getElementById('chatlist'); if (!box) return;
+    const { data: msgs } = await sb.rpc('student_chat_get', { p_token: tok }); if (!msgs) return;
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80 || box.dataset.n === undefined;
+    const sig = msgs.map((m) => m.id).join(',');
+    if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.dataset.n = msgs.length;
+    box.innerHTML = msgs.map((m) => `<div class="msg ${m.mine ? 'mine' : ''} ${m.is_teacher ? 'teacher' : ''}"><b>${m.is_teacher ? '👑 ' : ''}${esc(m.author)}</b><p>${esc(m.body)}</p><span class="mono dim" dir="ltr">${new Date(m.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('') || '<p class="empty">ابدأ أول سؤال!</p>';
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  };
+  const boardView = () => `<div class="pcard pad"><h3>🏆 متصدرين مجموعة ${esc(me.grade)}</h3>${(d.board || []).map((p, i) => `<div class="brow ${p.me ? 'me' : ''}"><span class="rk mono">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}</span><b>${esc(p.first_name)}${p.me ? ' (إنت)' : ''}</b><span class="mono">${p.pts}</span></div>`).join('') || '<p class="empty">لسه مفيش نقط.</p>'}
+    <p class="dim">النقط: حضور +١٠ · تأخير +٥ · درجات التاسكات · كل إجابة صح في الكويز +٢ · كل مادة خلصتها +٢</p></div>`;
+  const certView = () => (d.certs || []).map((c) => `<article class="item"><div class="item__h"><b>🎓 ${esc(c.title)}</b><span class="sticker mono" dir="ltr">${esc(c.serial)}</span></div><p>${esc(c.course || '')}</p><p class="dim">${fmtDay(c.issued_at)}</p><button class="btn btn--sm" data-cert="${c.id}">⬇ نزّل الشهادة PDF</button></article>`).join('') || '<p class="empty">لسه مفيش شهادات. هتظهر هنا لما المدرس يصدرها.</p>';
   const views = {
     home: () => {
       const ann = d.announcements.map((a) => `<article class="item ${a.pinned ? 'pin' : ''}"><div class="item__h"><b>${a.pinned ? '📌 ' : ''}${esc(a.title)}</b><span class="dim mono" dir="ltr">${fmtDay(a.created_at)}</span></div><p>${esc(a.body)}</p></article>`).join('') || '<p class="empty">مفيش إعلانات دلوقتي.</p>';
       const next = tasks.filter((t) => !t.submitted_at && t.due_at && new Date(t.due_at) > new Date()).slice(0, 3).map((t) => `<li>${esc(t.title)} <span class="dim">· ${fmtD(t.due_at)}</span></li>`).join('');
-      return `<h3 class="sec">الإعلانات</h3>${ann}${next ? `<h3 class="sec">تاسكات جاية</h3><ul class="list">${next}</ul>` : ''}
+      return `${sessionCard()}<h3 class="sec">الإعلانات</h3>${ann}${next ? `<h3 class="sec">تاسكات جاية</h3><ul class="list">${next}</ul>` : ''}
       <div class="stats3"><div><b class="mono">${doneN}/${mats.length}</b><span>مواد خلصتها</span></div><div><b class="mono">${subN}/${tasks.length}</b><span>تاسكات سلّمتها</span></div><div><b class="mono">${att.length ? Math.round((pres / att.length) * 100) + '%' : '-'}</b><span>حضورك</span></div></div>`;
     },
     notes: () => mats.filter((m) => m.kind !== 'video').map(row).join('') || '<p class="empty">لسه مفيش مذكرات.</p>',
@@ -78,11 +129,45 @@ function portal(app, d, tok) {
       ${graded ? `<p class="dim">اتصحح، التسليم مقفول.</p>` : `<form class="tform"><textarea name="answer" rows="3" placeholder="اكتب حلّك هنا...">${esc(t.answer || '')}</textarea><input name="link" dir="ltr" class="mono" placeholder="لينك الحل (اختياري)" value="${esc(t.link || '')}" /><button class="btn btn--sm" type="submit">${t.submitted_at ? 'حدّث التسليم' : 'سلّم'}</button></form>`}
       </article>`;
     }).join('') || '<p class="empty">لسه مفيش تاسكات.</p>',
+    quiz: quizView, lib: libView, chat: chatView, board: boardView, cert: certView,
     att: () => att.length ? `<div class="attgrid">${att.map((a) => `<div class="att ${a.status}"><b class="mono" dir="ltr">${a.day}</b><span>${{ present: 'حاضر', late: 'متأخر', absent: 'غايب' }[a.status]}</span></div>`).join('')}</div>` : '<p class="empty">لسه مفيش حضور مسجّل.</p>',
   };
-  const show = () => { pane.innerHTML = views[tab](); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); };
+  const show = () => { clearInterval(chatTimer); pane.innerHTML = views[tab](); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
   show();
   document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); show(); };
+
+  pane.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
+    if (q.parts) {
+      const m = mats.find((x) => x.id === q.parts); const msg = document.getElementById('pm-' + m.id); b.disabled = true;
+      try { await downloadParts(m, (i, n) => { msg.textContent = i < n ? `بينزل جزء ${i + 1} من ${n}... سيب الصفحة مفتوحة` : 'تمام، الملف اتحمّل ✓'; }); } catch { msg.textContent = 'النت قطع. جرّب تاني.'; }
+      b.disabled = false;
+    } else if (q.qopen) { quizOpen = q.qopen; quizRes = null; show(); scrollTo(0, 0); }
+    else if (q.qretry) { quizRes = null; show(); scrollTo(0, 0); }
+    else if (q.qback) { quizOpen = null; quizRes = null; show(); }
+    else if (q.libk !== undefined) { libK = q.libk; show(); }
+    else if (q.copy) { const k = d.kb.find((x) => x.id === q.copy); toast(await copyText(k.code) ? 'اتنسخ ✓' : 'مقدرتش أنسخ', false); }
+    else if (q.cert) { const c = d.certs.find((x) => x.id === q.cert); b.disabled = true; try { await downloadCertPdf({ ...c, name: me.name }); } catch { toast('حصلت مشكلة في الشهادة', true); } b.disabled = false; }
+  });
+  pane.addEventListener('input', (e) => { if (e.target.id === 'libq') { libQ = e.target.value; const pos = e.target.selectionStart; show(); const el = document.getElementById('libq'); el.focus(); el.setSelectionRange(pos, pos); } });
+  pane.addEventListener('submit', async (e) => {
+    const f = e.target;
+    if (f.dataset.qform) {
+      e.preventDefault(); e.stopImmediatePropagation(); const z = d.quizzes.find((x) => x.id === f.dataset.qform);
+      const ans = z.questions.map((_, i) => { const r = f.querySelector(`[name=q${i}]:checked`); return r ? +r.value : -1; });
+      if (ans.includes(-1) && !confirm('في أسئلة ماجاوبتهاش. تسلّم كده؟')) return;
+      const { data: res, error } = await sb.rpc('student_quiz_submit', { p_token: tok, p_quiz: z.id, p_answers: ans });
+      if (error) { toast('حصلت مشكلة', true); return; }
+      quizRes = res; const fresh = await sb.rpc('student_data', { p_token: tok }); if (fresh.data) Object.assign(d, fresh.data);
+      show(); scrollTo(0, 0); return;
+    }
+    if (f.id === 'chatform') {
+      e.preventDefault(); e.stopImmediatePropagation(); const v = f.m.value.trim(); if (!v) return; f.m.value = '';
+      const { error } = await sb.rpc('student_chat_post', { p_token: tok, p_body: v });
+      if (error) { toast(/slow/.test(error.message) ? 'براحة شوية 😅' : /muted/.test(error.message) ? 'الشات مقفول عليك' : 'حصلت مشكلة', true); f.m.value = v; return; }
+      const box = document.getElementById('chatlist'); if (box) delete box.dataset.sig; loadChat();
+    }
+  }, true);
   document.getElementById('out').onclick = () => { localStorage.removeItem(KEY); renderStudent(app); };
   pane.addEventListener('change', async (e) => {
     const id = e.target.dataset.done; if (!id) return;

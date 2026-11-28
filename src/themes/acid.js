@@ -40,7 +40,7 @@ export default {
         <span class="tag mono">[ 01 / حجز ]</span>
         <h2>مكانك<br><i>مستنيك.</i></h2>
         <p>٣ تفاصيل. قرار واحد. وبداية ممكن تغيّر كل حاجة.</p>
-        <div class="infochip"><span>المجموعات</span><b>أولى ثانوي = A &nbsp;•&nbsp; تانية ثانوي = B</b></div>
+        <div class="infochip"><span>المجموعات</span><b>أولى بكالوريا = A &nbsp;•&nbsp; تانية بكالوريا = B</b></div>
       </div>
       <div class="formpanel"><div class="fp__bar mono" dir="ltr"><span>BOOKING / BSO</span><span class="acc">● LIVE</span></div><div id="bookwrap"></div></div>
     </div>
