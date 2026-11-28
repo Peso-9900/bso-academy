@@ -224,3 +224,4 @@ html[data-lang=en] .tabs{direction:ltr}
 .gb thead th{background:#ffd60a;position:sticky;top:0}.gb tbody th{text-align:right;background:#fff8cf;position:sticky;right:0}
 .gb td.g1{background:#a6f21b}.gb td.g2{background:#fff4b8}.gb td.g3{background:#ffb3c9}.gb td.na{color:#999}.gb td.avg{font-weight:900;background:#eee}
 .qrev .prewrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.item .rowact button.btn,.item .rowact .btn{width:auto;min-width:44px;padding:9px 16px;white-space:nowrap;margin:0}
