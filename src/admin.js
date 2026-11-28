@@ -2,6 +2,7 @@ import { sb } from './supabase.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
 import { downloadCertPdf } from './cert.js';
+import { mountScan, localDay } from './scan.js';
 
 
 const MB = 1048576;
@@ -80,7 +81,7 @@ function reportText(r, month, note) {
 }
 
 let BRAND = WM + '<small>BY PESO</small>';
-const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: new Date().toISOString().slice(0, 10), agrade: '', quizzes: [], qa: [], kb: [], sess: [], certs: [], settings: {}, chat: [], pts: [], cgrade: 'A', rmonth: new Date().toISOString().slice(0, 7), rnote: {} };
+const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: localDay(), agrade: '', quizzes: [], qa: [], kb: [], sess: [], certs: [], settings: {}, chat: [], pts: [], cgrade: 'A', rmonth: new Date().toISOString().slice(0, 7), rnote: {} };
 
 export async function renderAdmin(app, brand) {
   if (brand) BRAND = brand;
@@ -133,7 +134,7 @@ async function loadAll() {
   return null;
 }
 
-const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['att', 'الحضور'], ['site', 'الموقع']];
+const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['scan', '📷 مسح الحضور'], ['att', 'الحضور'], ['site', 'الموقع']];
 const grpOpts = (v = 'all') => ['all', 'A', 'B'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'كل المجموعات', A: 'A · أولى', B: 'B · تانية' }[g]}</option>`).join('');
 const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'سنتر + أونلاين', center: 'سنتر بس', online: 'أونلاين بس' }[g]}</option>`).join('');
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
@@ -146,7 +147,7 @@ async function shell(app) {
   const pane = document.getElementById('pane');
   const err = await loadAll();
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
-  const draw = () => { document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tab)); pane.innerHTML = V[S.tab](); };
+  const draw = () => { document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tab)); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
   document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (t) { S.tab = t; draw(); } };
   document.getElementById('refresh').onclick = reload;
@@ -317,6 +318,7 @@ const V = {
     <label class="chk"><input type="checkbox" name="pinned" /> <span>📌 ثبّته فوق</span></label><button class="btn btn--block" type="submit">نشر</button></form>
     <div>${S.anns.map((a) => `<article class="item ${a.pinned ? 'pin' : ''}"><div class="item__h"><b>${a.pinned ? '📌 ' : ''}${esc(a.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(a.grp, a.mode))}</span></div><p>${esc(a.body)}</p><div class="rowact"><button class="btn btn--sm" data-pin="${a.id}">${a.pinned ? 'فك التثبيت' : 'تثبيت'}</button><button class="btn btn--sm red" data-delann="${a.id}">🗑</button></div></article>`).join('') || '<p class="empty">لسه مفيش إعلانات.</p>'}</div></div>`;
   },
+  scan() { return '<div id="scanroot"></div>'; },
   att() {
     const list = S.rows.filter((r) => !S.agrade || r.grade === S.agrade).sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);
     const st = (id) => (S.att.find((x) => x.booking_id === id && x.day === S.day) || {}).status;
