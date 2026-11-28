@@ -81,7 +81,7 @@ function reportText(r, month, note) {
 }
 
 let BRAND = WM + '<small>BY PESO</small>';
-const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: localDay(), agrade: '', quizzes: [], qa: [], kb: [], sess: [], certs: [], settings: {}, chat: [], pts: [], cgrade: 'A', rmonth: new Date().toISOString().slice(0, 7), rnote: {} };
+const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: localDay(), agrade: '', quizzes: [], qa: [], qs: [], mq: null, kb: [], sess: [], certs: [], settings: {}, chat: [], pts: [], cgrade: 'A', rmonth: new Date().toISOString().slice(0, 7), rnote: {} };
 
 export async function renderAdmin(app, brand) {
   if (brand) BRAND = brand;
@@ -107,7 +107,7 @@ function loginView(app) {
 }
 
 async function loadAll() {
-  const [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp] = await Promise.all([
+  const [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp, qsub] = await Promise.all([
     sb.from('bookings').select('id,code,grade,seq,full_name,phone,guardian_phone,created_at,mode,last_login,admin_note,chat_muted').order('seq', { ascending: false }),
     sb.from('materials').select('*').order('created_at', { ascending: false }),
     sb.from('tasks').select('*').order('created_at', { ascending: false }),
@@ -126,28 +126,50 @@ async function loadAll() {
     sb.from('exercises').select('*').order('stage').order('sort'),
     sb.from('exercise_progress').select('booking_id,exercise_id,lang,passed_at'),
     sb.from('roadmap_progress').select('*'),
+    sb.from('quiz_subs').select('*'),
   ]);
-  const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp].find((x) => x.error);
+  const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp, qsub].find((x) => x.error);
   if (err) return err.error;
   const settings = {}; st.data.forEach((x) => { settings[x.key] = x.value; });
-  Object.assign(S, { rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data, quizzes: qz.data, qa: qa.data, kb: kb.data, sess: se.data, certs: ce.data, settings, chat: ch.data, pts: pt.data, exs: ex.data, exp: ep.data, rmp: rp.data });
+  Object.assign(S, { rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data, quizzes: qz.data, qa: qa.data, kb: kb.data, sess: se.data, certs: ce.data, settings, chat: ch.data, pts: pt.data, exs: ex.data, exp: ep.data, rmp: rp.data, qs: qsub.data });
   return null;
 }
 
-const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['scan', '📷 مسح الحضور'], ['att', 'الحضور'], ['site', 'الموقع']];
+const manualEnded = (q) => q.ends_at && new Date(q.ends_at) <= new Date();
+const pendingQuiz = () => S.quizzes.filter((q) => q.kind === 'manual' && manualEnded(q)).reduce((n, q) => n + S.qs.filter((x) => x.quiz_id === q.id && !x.graded_at).length, 0);
+const pendingTask = () => S.subs.filter((x) => x.score === null || x.score === undefined).length;
+const badge = (k) => { const n = k === 'quiz' ? pendingQuiz() : k === 'task' ? pendingTask() : 0; return n ? ` (${n})` : ''; };
+const el4 = (r, g, m) => (g === 'all' || r.grade === g) && (m === 'all' || r.mode === m);
+const pctOf = (sc, mx) => (sc === null || sc === undefined || !mx ? null : Math.round((sc / mx) * 100));
+const gradeItems = () => [
+  ...S.quizzes.map((q) => ({ id: q.id, kind: 'q', title: q.title, grp: q.grp, mode: q.mode, at: q.created_at, get: (r) => { if (q.kind === 'manual') { const x = S.qs.find((y) => y.quiz_id === q.id && y.booking_id === r.id); return x && x.graded_at ? pctOf(x.score, q.max_score) : null; } const a = S.qa.find((y) => y.quiz_id === q.id && y.booking_id === r.id); return a ? pctOf(a.score, a.total) : null; } })),
+  ...S.tasks.map((t) => ({ id: t.id, kind: 't', title: t.title, grp: t.grp, mode: t.mode, at: t.created_at, get: (r) => { const x = S.subs.find((y) => y.task_id === t.id && y.booking_id === r.id); return x ? pctOf(x.score, t.max_score) : null; } })),
+].sort((a, b) => new Date(a.at) - new Date(b.at));
+const MQEX = `اشرح الفرق بين المتغير والثابت | 5
+اكتب كود بايثون بيطبع الأرقام من 1 لـ 10 | 10
+إيه فايدة الـ loop؟ | 5`;
+function parseManual(txt) {
+  const out = []; txt.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    const m = l.match(/^(.*?)\s*\|\s*(\d+(?:\.\d+)?)\s*$/); const q = (m ? m[1] : l).replace(/^\d+[\.\-\)]\s*/, '').trim(); const pts = m ? +m[2] : 1;
+    if (q) out.push({ q, pts });
+  });
+  return out;
+}
+const csvDl = (name, rows) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); };
+const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['grades', '📊 الدرجات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['scan', '📷 مسح الحضور'], ['att', 'الحضور'], ['site', 'الموقع']];
 const grpOpts = (v = 'all') => ['all', 'A', 'B'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'كل المجموعات', A: 'A · أولى', B: 'B · تانية' }[g]}</option>`).join('');
 const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'سنتر + أونلاين', center: 'سنتر بس', online: 'أونلاين بس' }[g]}</option>`).join('');
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
 
 async function shell(app) {
   app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="backup">💾 نسخة احتياطية</button><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
-  <div class="acwrap wide"><div class="tabs" id="tabs">${TABS.map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
+  <div class="acwrap wide"><div class="tabs" id="tabs"></div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
   <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>
   <div class="modal" id="rmodal" hidden><div class="modal__box rbox"><button class="modal__x" id="rx">×</button><div class="pcard pad" id="rbody"></div></div></div>`;
   const pane = document.getElementById('pane');
   const err = await loadAll();
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
-  const draw = () => { document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tab)); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
+  const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${k === S.tab ? 'on' : ''}">${l}${badge(k)}</button>`).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
   document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (t) { S.tab = t; draw(); } };
   document.getElementById('refresh').onclick = reload;
@@ -170,10 +192,24 @@ async function shell(app) {
     else if (d.deltask) { if (confirm('حذف التاسك وكل التسليمات؟')) guard(sb.from('tasks').delete().eq('id', d.deltask), 'اتحذف'); }
     else if (d.delann) guard(sb.from('announcements').delete().eq('id', d.delann), 'اتحذف');
     else if (d.pin) { const a = S.anns.find((x) => x.id === d.pin); guard(sb.from('announcements').update({ pinned: !a.pinned }).eq('id', a.id)); }
-    else if (d.open) { S.task = S.task === d.open ? null : d.open; draw(); }
+    else if (d.open) {
+      S.task = S.task === d.open ? null : d.open; draw();
+      if (S.task) { const ids = S.subs.filter((x) => x.task_id === S.task && !x.viewed_at && !x.file_path).map((x) => x.id); if (ids.length) { const t0 = new Date().toISOString(); sb.from('submissions').update({ viewed_at: t0 }).in('id', ids).then((r) => { if (!r.error) { S.subs.forEach((x) => { if (ids.includes(x.id)) x.viewed_at = t0; }); draw(); } }); } }
+    }
     else if (d.grade2) { const box = b.closest('.sub'); const score = box.querySelector('[name=score]').value; guard(sb.from('submissions').update({ score: score === '' ? null : +score, feedback: box.querySelector('[name=fb]').value, graded_at: score === '' ? null : new Date().toISOString() }).eq('id', d.grade2), 'اتحفظ'); }
     else if (d.att) { const [id, st] = d.att.split('|'); const ex = S.att.find((x) => x.booking_id === id && x.day === S.day); const p = ex && ex.status === st ? sb.from('attendance').delete().eq('id', ex.id) : sb.from('attendance').upsert({ booking_id: id, day: S.day, status: st }, { onConflict: 'booking_id,day' }); guard(p); }
     else if (d.attall) { const list = S.rows.filter((r) => !S.agrade || r.grade === S.agrade); guard(sb.from('attendance').upsert(list.map((r) => ({ booking_id: r.id, day: S.day, status: 'present' })), { onConflict: 'booking_id,day' }), 'الكل حاضر'); }
+    else if (d.mq) { S.mq = S.mq === d.mq ? null : d.mq; draw(); }
+    else if (d.mgrade) { const box = b.closest('.sub'); const score = box.querySelector('[name=score]').value; const q = S.quizzes.find((x) => x.id === box.dataset.quiz); if (score !== '' && (+score < 0 || +score > +q.max_score)) return toast('الدرجة لازم تبقى من 0 لـ ' + q.max_score, true); guard(sb.from('quiz_subs').update({ score: score === '' ? null : +score, feedback: box.querySelector('[name=fb]').value, graded_at: score === '' ? null : new Date().toISOString() }).eq('id', d.mgrade), 'اتحفظ'); }
+    else if (d.mcsv) { const q = S.quizzes.find((x) => x.id === d.mcsv); csvDl(`quiz-${q.title}.csv`, [['code', 'name', 'submitted_at', 'score', 'max', 'feedback']].concat(S.rows.filter((r) => el4(r, q.grp, q.mode)).map((r) => { const x = S.qs.find((y) => y.quiz_id === q.id && y.booking_id === r.id); return [r.code, r.full_name, x ? x.submitted_at : '', x && x.graded_at ? x.score : '', q.max_score, x ? x.feedback || '' : '']; }))); }
+    else if (d.gcsv !== undefined) { const its = gradeItems(); const rows = S.rows.filter((r) => !S.agrade || r.grade === S.agrade); csvDl('peso-gradebook.csv', [['code', 'name', ...its.map((i) => i.title + ' (%)'), 'average (%)']].concat(rows.map((r) => { const v = its.map((i) => (el4(r, i.grp, i.mode) ? i.get(r) : null)); const ok = v.filter((x) => x !== null); return [r.code, r.full_name, ...v.map((x) => (x === null ? '' : x)), ok.length ? Math.round(ok.reduce((a, x) => a + x, 0) / ok.length) : '']; }))); }
+    else if (d.getfile) {
+      const x = S.subs.find((y) => y.id === d.getfile); b.disabled = true;
+      const { data: u, error } = await sb.storage.from('submissions').createSignedUrl(x.file_path, 300, { download: x.file_name || true });
+      b.disabled = false; if (error) return toast('مقدرتش أفتح الملف: ' + error.message, true);
+      const a = document.createElement('a'); a.href = u.signedUrl; a.download = x.file_name || ''; document.body.appendChild(a); a.click(); a.remove();
+      if (!x.viewed_at) { const t0 = new Date().toISOString(); const r = await sb.from('submissions').update({ viewed_at: t0 }).eq('id', x.id); if (!r.error) { x.viewed_at = t0; draw(); } }
+    }
     else if (d.delquiz) { if (confirm('حذف الكويز ونتايجه؟')) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
     else if (d.delex) { if (confirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟')) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
     else if (d.delkb) guard(sb.from('kb_items').delete().eq('id', d.delkb), 'اتحذف');
@@ -221,6 +257,11 @@ async function shell(app) {
         await guard(sb.from('materials').insert({ kind, title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, url, lesson: +f.lesson.value || 0, parts, size_bytes: size, filename }), 'اتضاف ✓');
       } else if (f.id === 'ftask') {
         await guard(sb.from('tasks').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, max_score: +f.max.value || 10, due_at: f.due.value ? new Date(f.due.value).toISOString() : null }), 'اتضاف ✓');
+      } else if (f.id === 'fquiz' && f.kind.value === 'manual') {
+        const qs = parseManual(f.qtext.value); if (!qs.length) return toast('اكتب سؤال واحد على الأقل', true);
+        if (!f.starts.value || !f.ends.value) return toast('حدد وقت البداية والنهاية', true);
+        const st = new Date(f.starts.value), en = new Date(f.ends.value); if (en <= st) return toast('النهاية لازم تبقى بعد البداية', true);
+        await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, kind: 'manual', starts_at: st.toISOString(), ends_at: en.toISOString(), max_score: qs.reduce((a, x) => a + x.pts, 0) }), `اتنشر ✓ (${qs.length} سؤال)`);
       } else if (f.id === 'fquiz') {
         const { qs, errs } = parseQuiz(f.qtext.value);
         if (errs.length) return toast(errs[0], true);
@@ -305,7 +346,7 @@ const V = {
       const subs = S.subs.filter((s) => s.task_id === t.id);
       const sent = el.filter((r) => subs.find((s) => s.booking_id === r.id));
       const missing = el.filter((r) => !subs.find((s) => s.booking_id === r.id));
-      return `<div class="pcard pad"><h3>${esc(t.title)} <span class="dim">(${sent.length}/${el.length} سلّموا)</span></h3>${sent.map((r) => { const s = subs.find((x) => x.booking_id === r.id); return `<div class="sub"><b><span class="code mono">${esc(r.code)}</span> ${esc(r.full_name)}</b><p class="dim">${fmtD(s.submitted_at)}</p>${s.answer ? `<pre class="ans">${esc(s.answer)}</pre>` : ''}${s.link ? `<a href="${esc(s.link)}" target="_blank" rel="noopener" class="ul mono" dir="ltr">${esc(s.link)}</a>` : ''}<div class="gr"><input name="score" type="number" min="0" max="${t.max_score}" placeholder="الدرجة / ${t.max_score}" value="${s.score ?? ''}" dir="ltr" class="mono" /><input name="fb" placeholder="تعليق" value="${esc(s.feedback || '')}" /><button class="btn btn--sm" data-grade2="${s.id}">حفظ</button></div></div>`; }).join('') || '<p class="dim">لسه محدش سلّم.</p>'}${missing.length ? `<p class="dim">لسه ماسلّموش: ${missing.map((r) => esc(r.code)).join('، ')}</p>` : ''}</div>`;
+      return `<div class="pcard pad"><h3>${esc(t.title)} <span class="dim">(${sent.length}/${el.length} سلّموا)</span></h3>${sent.map((r) => { const s = subs.find((x) => x.booking_id === r.id); return `<div class="sub"><b><span class="code mono">${esc(r.code)}</span> ${esc(r.full_name)}</b> ${s.viewed_at ? '<span class="sticker mono" dir="ltr">👁 SEEN</span>' : '<span class="sticker s4 mono" dir="ltr">NEW</span>'}${t.due_at && new Date(s.submitted_at) > new Date(t.due_at) ? ' <span class="sticker bad mono" dir="ltr">LATE</span>' : ''}<p class="dim">${fmtD(s.submitted_at)}</p>${s.file_path ? `<div class="rowact"><button class="btn btn--sm" data-getfile="${s.id}">📎 ${esc(s.file_name || 'الملف')} (${fmtSize(s.file_size)})</button></div>` : ''}${s.answer ? `<pre class="ans">${esc(s.answer)}</pre>` : ''}${s.link ? `<a href="${esc(s.link)}" target="_blank" rel="noopener" class="ul mono" dir="ltr">${esc(s.link)}</a>` : ''}<div class="gr"><input name="score" type="number" min="0" max="${t.max_score}" placeholder="الدرجة / ${t.max_score}" value="${s.score ?? ''}" dir="ltr" class="mono" /><input name="fb" placeholder="تعليق" value="${esc(s.feedback || '')}" /><button class="btn btn--sm" data-grade2="${s.id}">حفظ</button></div></div>`; }).join('') || '<p class="dim">لسه محدش سلّم.</p>'}${missing.length ? `<p class="dim">لسه ماسلّموش: ${missing.map((r) => esc(r.code)).join('، ')}</p>` : ''}</div>`;
     };
     return `<div class="two2"><form class="pcard pad form" id="ftask"><h3>تاسك جديد</h3><label class="field"><span>العنوان</span><input name="title" required /></label><label class="field"><span>الوصف</span><textarea name="desc" rows="3"></textarea></label>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
@@ -342,14 +383,37 @@ const QEX = `إيه ناتج 2 + 2 في بايثون؟
 const sfx = (s, k, d = '') => (S.settings[s] || {})[k] ?? d;
 Object.assign(V, {
   quiz() {
-    return `<div class="two2"><form class="pcard pad form" id="fquiz"><h3>كويز جديد (بيتصحح لوحده)</h3>
+    const detail = (q) => {
+      const rows = S.rows.filter((r) => el4(r, q.grp, q.mode)); const subs = S.qs.filter((x) => x.quiz_id === q.id);
+      if (!manualEnded(q)) return `<div class="pcard pad"><p class="dim">🔒 الإجابات هتظهر لك بعد الميعاد (${fmtD(q.ends_at)}). لحد دلوقتي ${subs.length} من ${rows.length} سلّموا.</p></div>`;
+      const gr = subs.filter((x) => x.graded_at); const sc = gr.map((x) => pctOf(x.score, q.max_score));
+      const stat = gr.length ? ` · متوسط ${Math.round(sc.reduce((a, x) => a + x, 0) / sc.length)}% · أعلى ${Math.max(...gr.map((x) => +x.score))} · أقل ${Math.min(...gr.map((x) => +x.score))}` : '';
+      const sent = rows.filter((r) => subs.find((x) => x.booking_id === r.id)); const miss = rows.filter((r) => !subs.find((x) => x.booking_id === r.id));
+      return `<div class="pcard pad"><h3>${esc(q.title)} <span class="dim">(${subs.length}/${rows.length} سلّموا · ${gr.length} اتصحح${stat})</span></h3><div class="rowact"><button class="btn btn--sm" data-mcsv="${q.id}">⬇ CSV الدرجات</button></div>
+      ${sent.map((r) => { const x = subs.find((y) => y.booking_id === r.id); return `<div class="sub" data-quiz="${q.id}"><b><span class="code mono">${esc(r.code)}</span> ${esc(r.full_name)}</b> ${x.graded_at ? '<span class="sticker ok mono" dir="ltr">GRADED</span>' : ''}<p class="dim">${fmtD(x.submitted_at)}</p>${q.questions.map((qq, i) => `<div class="qrev"><b>${i + 1}. ${esc(qq.q)} <small class="dim">(${qq.pts})</small></b><pre class="ans">${esc((x.answers || [])[i] || '—')}</pre></div>`).join('')}<div class="gr"><input name="score" type="number" step="0.5" min="0" max="${q.max_score}" placeholder="الدرجة / ${q.max_score}" value="${x.score ?? ''}" dir="ltr" class="mono" /><input name="fb" placeholder="تعليق" value="${esc(x.feedback || '')}" /><button class="btn btn--sm" data-mgrade="${x.id}">حفظ</button></div></div>`; }).join('') || '<p class="dim">محدش سلّم.</p>'}
+      ${miss.length ? `<p class="dim">ماسلّموش: ${miss.map((r) => esc(r.code)).join('، ')}</p>` : ''}</div>`;
+    };
+    const stt = (q) => { const n = Date.now(); return n < new Date(q.starts_at) ? '🔒 لسه ما بدأش' : n <= new Date(q.ends_at) ? '🟢 مفتوح' : '⏹ اتقفل'; };
+    return `<div class="two2"><form class="pcard pad form" id="fquiz" data-aex="${esc(QEX)}" data-mex="${esc(MQEX)}"><h3>كويز جديد</h3>
+    <label class="field"><span>النوع</span><select name="kind" onchange="const m=this.value==='manual',f=this.form;document.getElementById('mqf').hidden=!m;document.getElementById('qhint').textContent=m?f.dataset.mh:f.dataset.ah;f.qtext.value=m?f.dataset.mex:f.dataset.aex;f.qtext.placeholder=f.qtext.value"><option value="auto">اختيارات (بيتصحح لوحده)</option><option value="manual">مقالي (إنت اللي بتصححه، بميعاد بداية ونهاية)</option></select></label>
     <label class="field"><span>العنوان</span><input name="title" required /></label><label class="field"><span>وصف (اختياري)</span><input name="desc" /></label>
     <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
-    <label class="field"><span>الأسئلة</span><textarea name="qtext" rows="12" required placeholder="${esc(QEX)}">${esc(QEX)}</textarea></label>
-    <p class="dim">كل سؤال في فقرة منفصلة (سطر فاضي بينهم). الاختيارات بتبدأ بـ - والإجابة الصح بنجمة * في آخر الاختيار. "شرح:" اختياري.</p>
+    <div id="mqf" hidden><div class="two"><label class="field"><span>بيبدأ</span><input name="starts" type="datetime-local" dir="ltr" class="mono" /></label><label class="field"><span>بيقفل (الإجابات بتوصلك بعده)</span><input name="ends" type="datetime-local" dir="ltr" class="mono" /></label></div></div>
+    <label class="field"><span>الأسئلة</span><textarea name="qtext" rows="10" required placeholder="${esc(QEX)}">${esc(QEX)}</textarea></label>
+    <p class="dim" id="qhint" data-ah="كل سؤال في فقرة منفصلة (سطر فاضي بينهم). الاختيارات بتبدأ بـ - والإجابة الصح بنجمة * في آخر الاختيار. شرح: اختياري." data-mh="سؤال في كل سطر، وبعده | ودرجته. مثال: اشرح الـ loop | 5">كل سؤال في فقرة منفصلة (سطر فاضي بينهم). الاختيارات بتبدأ بـ - والإجابة الصح بنجمة * في آخر الاختيار. شرح: اختياري.</p>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
     <button class="btn btn--block" type="submit">نشر الكويز</button></form>
-    <div>${S.quizzes.map((q) => { const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
+    <div>${S.quizzes.map((q) => {
+    if (q.kind === 'manual') { const subs = S.qs.filter((x) => x.quiz_id === q.id); const un = subs.filter((x) => !x.graded_at).length; return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${q.max_score} درجة · ${stt(q)}</p><p class="dim">${fmtD(q.starts_at)} ← ${fmtD(q.ends_at)} · ${subs.length} سلّم${manualEnded(q) && un ? ` · ${un} مستني تصحيح` : ''}</p><div class="rowact"><button class="btn btn--sm" data-mq="${q.id}">${S.mq === q.id ? 'اقفل' : 'الإجابات والتصحيح'}</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>${S.mq === q.id ? detail(q) : ''}`; }
+    const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
+  },
+  grades() {
+    const its = gradeItems(); const rows = S.rows.filter((r) => !S.agrade || r.grade === S.agrade).sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);
+    const avgOf = (r) => { const v = its.filter((i) => el4(r, i.grp, i.mode)).map((i) => i.get(r)).filter((x) => x !== null); return v.length ? Math.round(v.reduce((a, x) => a + x, 0) / v.length) : null; };
+    const cell = (v) => (v === null ? '<td class="na">·</td>' : `<td class="${v >= 85 ? 'g1' : v >= 50 ? 'g2' : 'g3'} mono">${v}</td>`);
+    return `<div class="toolbar"><select id="agrade"><option value="">كل المجموعات</option><option value="A" ${S.agrade === 'A' ? 'selected' : ''}>A</option><option value="B" ${S.agrade === 'B' ? 'selected' : ''}>B</option></select><button class="btn btn--sm" data-gcsv="1">⬇ CSV دفتر الدرجات</button></div>
+    <p class="dim">كل الدرجات بالنسبة المئوية. الخانة الفاضية (·) = لسه ماتصححتش أو ماسلّمش. المتوسط على اللي اتصحح بس.</p>
+    <div class="gbwrap"><table class="gb"><thead><tr><th>الطالب</th>${its.map((i) => `<th title="${esc(i.title)}">${i.kind === 'q' ? '📝' : '📌'} ${esc(i.title.slice(0, 14))}</th>`).join('')}<th>المتوسط</th></tr></thead><tbody>${rows.map((r) => { const a = avgOf(r); return `<tr><th><span class="code mono">${esc(r.code)}</span> ${esc(r.full_name.split(' ').slice(0, 2).join(' '))}</th>${its.map((i) => (el4(r, i.grp, i.mode) ? cell(i.get(r)) : '<td class="na">-</td>')).join('')}<td class="avg mono">${a === null ? '·' : a + '%'}</td></tr>`; }).join('')}</tbody></table></div>${its.length ? '' : '<p class="empty">لسه مفيش كويزات أو تاسكات.</p>'}`;
   },
   kb() {
     return `<div class="two2"><form class="pcard pad form" id="fkb"><h3>إضافة للمكتبة</h3>

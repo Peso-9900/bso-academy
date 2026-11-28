@@ -210,3 +210,17 @@ html[data-lang=en] .tabs{direction:ltr}
 .scan-res.ok .scan-card{background:#d9ffa0}.scan-res.dup .scan-card{background:#fff3b0}.scan-res.err .scan-card{background:#ffd0e3}
 .scan-ico{font-size:38px;line-height:1}.scan-t{font-size:20px;display:block}.scan-s{font-weight:700;line-height:1.7;margin-top:2px}.scan-ok{font-size:24px;font-weight:900;margin-top:6px}
 .sticker.late{background:#ffd60a}
+
+/* v8: quizzes (manual), assignments with files, gradebook */
+.subst{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pill{display:inline-block;padding:4px 10px;border:2px solid #111;border-radius:99px;font-size:13px;font-weight:700;background:#fff;max-width:100%;overflow-wrap:anywhere}
+.pill.seen{background:#a6f21b}.pill.late{background:#ff3d8b;color:#111}.pill.file{background:#fff4b8}
+.mstate{font-weight:700;margin:6px 0}.mstate.open{color:#0a7a2f}.mstate.locked{color:#555}.mstate.missed{color:#c0123c}.mstate.wait{color:#8a5a00}.mstate.graded{color:#0a7a2f}
+.filepick{display:block;border:3px dashed #111;border-radius:14px;padding:10px 12px;background:#fffbe0;cursor:pointer;font-weight:700;font-size:14px;margin:6px 0}
+.filepick input{display:block;margin-top:6px;max-width:100%;font-size:13px}
+.bar{height:10px;border:2px solid #111;border-radius:99px;background:#fff;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#a6f21b}
+.gbwrap{overflow-x:auto;max-width:100%;border:3px solid #111;border-radius:14px;background:#fff}
+.gb{border-collapse:collapse;min-width:100%;font-size:13px}.gb th,.gb td{border:1px solid #11111133;padding:6px 8px;text-align:center;white-space:nowrap}
+.gb thead th{background:#ffd60a;position:sticky;top:0}.gb tbody th{text-align:right;background:#fff8cf;position:sticky;right:0}
+.gb td.g1{background:#a6f21b}.gb td.g2{background:#fff4b8}.gb td.g3{background:#ffb3c9}.gb td.na{color:#999}.gb td.avg{font-weight:900;background:#eee}
+.qrev .prewrap{white-space:pre-wrap;overflow-wrap:anywhere}
