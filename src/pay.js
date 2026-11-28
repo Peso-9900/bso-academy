@@ -2,7 +2,7 @@ import { sb } from './supabase.js';
 import { esc, fmtD, toast, copyText } from './ui.js';
 
 import etisalatUrl from './logos/etisalat-cash.webp';
-import orangeUrl from './logos/orange-cash.jpg';
+import orangeUrl from './logos/orange-cash.png';
 export const LOGO = {
   etisalat: `<img src="${etisalatUrl}" class="plogo plogo--e" alt="Etisalat Cash" />`,
   orange: `<img src="${orangeUrl}" class="plogo plogo--o" alt="Orange Cash" />`,

@@ -317,5 +317,6 @@ button,a,.tile,.chip,.pm,[data-t]{touch-action:manipulation;-webkit-tap-highligh
  .pmgrid{grid-template-columns:1fr}
 }
 .plogo--e{width:64px;height:64px;background:#fff;border:3px solid #111;border-radius:14px;box-shadow:3px 3px 0 #111;padding:2px}
-.plogo--o{width:92px;height:48px;background:#000;border:3px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;object-fit:contain}
+.plogo--o{width:64px;height:64px;background:#000;border:3px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;object-fit:contain}
 .pm .plogo--e,.payrow .plogo--e{width:56px;height:56px}
+.pm .plogo--o,.payrow .plogo--o{width:56px;height:56px}
