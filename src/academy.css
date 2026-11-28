@@ -62,3 +62,21 @@
 .footer .wm{font-size:15px}.footer small{opacity:.75}
 .ic-brand .wm{font-size:30px}.ic-brand .wm b{background:#111;color:#ffd60a}.ic-brand small{letter-spacing:3px}
 @media(max-width:560px){.bnav .logo{font-size:19px}.logo .by{display:none}}
+@media(max-width:560px){
+nav.bnav{flex-wrap:nowrap;gap:8px;padding:16px 12px;min-height:72px}
+nav.bnav .logo{font-size:18px;flex:0 0 auto;white-space:nowrap}
+nav.bnav .navr,.ac-mode .navr{flex-wrap:nowrap;gap:6px;flex:0 0 auto}
+nav.bnav .btn,nav.bnav .btn--sm{padding:8px 10px;font-size:13px;white-space:nowrap;min-height:38px;line-height:1.1}
+}
+@media(max-width:350px){nav.bnav .logo{font-size:16px}nav.bnav .btn{padding:7px 8px;font-size:12px}}
+@media(max-width:560px){
+nav.bnav{padding:16px 10px;gap:6px}
+nav.bnav .logo{font-size:17px}
+nav.bnav .btn,nav.bnav .btn--sm{padding:8px 9px;font-size:12.5px;min-height:36px}
+nav.bnav .navr{gap:5px}
+}
+@media(max-width:560px){
+nav.bnav .navr{gap:9px}
+.year small{white-space:nowrap;font-size:11px}
+.hello{margin-top:26px}
+}
