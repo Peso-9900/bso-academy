@@ -4,6 +4,7 @@ import { downloadCertPdf } from './cert.js';
 import { t } from './i18n.js';
 import { controls, installBtn, installCard } from './pwa.js';
 import { startCountdown, icsOf } from './community.js';
+import { mountShell, unmountShell, tabBtn } from './shell.js';
 let cdTimer = null;
 const KEY = 'peso_student_token';
 const toEn = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -11,6 +12,7 @@ const nav = (right) => `<nav class="bnav"><a class="logo" href="#top">${WM}</a><
 let chatTimer = null;
 
 export async function renderStudent(app) {
+  unmountShell();
   document.body.classList.add('ac-mode');
   const tok = localStorage.getItem(KEY);
   if (!tok) return loginView(app);
@@ -50,16 +52,18 @@ function portal(app, d, tok) {
   const pct = total ? Math.round(((doneN + subN) / total) * 100) : 0;
   const att = d.attendance; const pres = att.filter((a) => a.status !== 'absent').length;
   clearInterval(chatTimer);
-  const tabs = [['home', 'الرئيسية'], ['path', 'طريقي'], ['code', 'محرر الكود'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['grades', 'درجاتي'], ['lib', 'المكتبة'], ['show', 'معرض المشاريع'], ['forum', 'المنتدى'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي']];
+  const tabs = [['home', 'الرئيسية'], ['path', 'طريقي'], ['code', 'محرر الكود'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['grades', 'درجاتي'], ['lib', 'المكتبة'], ['show', 'معرض المشاريع'], ['forum', 'المنتدى'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي'], ['pay', 'الدفع']];
   let tab = sessionStorage.getItem('peso_tab') || 'home';
   app.innerHTML = nav('<button class="btn btn--sm" id="out">خروج</button>') + bannerHTML(d.public && d.public.banner) + `
-  <div class="acwrap">
+  <div class="acwrap shell">
     <section class="hello pcard"><div><span class="mono dim" dir="ltr">${esc(me.code)} · ${esc(MODE_L[me.mode])}</span><h1>أهلا يا ${esc(me.name.split(' ')[0])} 👋</h1><p>${GL[me.grade]} · مجموعة ${esc(me.grade)}</p><p class="pts">⭐ <b class="mono">${d.points ?? 0}</b> نقطة${d.rank ? ` · الترتيب <b class="mono">#${d.rank}</b>` : ''}</p></div>
       <div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b><small>تقدمك</small></div></section>
-    <div class="tabs" id="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="tabs" id="tabs">${tabs.map(([k, l]) => tabBtn(k, l, k === tab)).join('')}</div>
     <div id="pane"></div>
   </div>`;
   const pane = document.getElementById('pane');
+  mountShell(document.getElementById('tabs'), ['home', 'tasks', 'quiz', 'forum'], { home: 'الرئيسية', tasks: 'التاسكات', quiz: 'كويزات', forum: 'المنتدى' });
+  const lockMsg = () => me.locked ? '<div class="lockbn">🔒 المحتوى مقفول لحد ما الدفع يتقبل. <button class="btn btn--sm" data-go="pay">ادفع دلوقتي</button></div>' : '';
   const row = (m) => {
     const emb = m.kind === 'video' ? ytEmbed(m.url) : null;
     return `<article class="item" data-id="${m.id}"><div class="item__h"><b>${esc(m.title)}</b>${m.lesson ? `<span class="sticker mono" dir="ltr">L${m.lesson}</span>` : ''}</div>
@@ -160,15 +164,17 @@ function portal(app, d, tok) {
     <p class="dim">النقط: حضور +١٠ · تأخير +٥ · درجات التاسكات · كل إجابة صح في الكويز +٢ · كل مادة خلصتها +٢</p></div>`;
   const certView = () => (d.certs || []).map((c) => `<article class="item"><div class="item__h"><b>🎓 ${esc(c.title)}</b><span class="sticker mono" dir="ltr">${esc(c.serial)}</span></div><p>${esc(c.course || '')}</p><p class="dim">${fmtDay(c.issued_at)}</p><button class="btn btn--sm" data-cert="${c.id}">⬇ نزّل الشهادة PDF</button></article>`).join('') || '<p class="empty">لسه مفيش شهادات. هتظهر هنا لما المدرس يصدرها.</p>';
   const views = {
-    path: () => '', code: () => '', show: () => '', forum: () => '',
+    path: () => '', code: () => '', show: () => '', forum: () => '', pay: () => '',
     home: () => {
       const ann = d.announcements.map((a) => `<article class="item ${a.pinned ? 'pin' : ''}"><div class="item__h"><b>${a.pinned ? '📌 ' : ''}${esc(a.title)}</b><span class="dim mono" dir="ltr">${fmtDay(a.created_at)}</span></div><p>${esc(a.body)}</p></article>`).join('') || '<p class="empty">مفيش إعلانات دلوقتي.</p>';
       const next = tasks.filter((t) => !t.submitted_at && t.due_at && new Date(t.due_at) > new Date()).slice(0, 3).map((t) => `<li>${esc(t.title)} <span class="dim">· ${fmtD(t.due_at)}</span></li>`).join('');
-      return `${installCard()}<div class="pcard pad onboard"><div><b>🚀 جديد في البرمجة؟ ابدأ من هنا</b><p class="dim">مسار خطوة بخطوة من الصفر، مع محرر كود وتمارين بتتصحح لوحدها.</p></div><button class="btn btn--sm" data-go="path">طريقي ←</button> <button class="btn btn--sm" data-go="code">محرر الكود</button></div>${sessionCard()}<h3 class="sec">الإعلانات</h3>${ann}${next ? `<h3 class="sec">تاسكات جاية</h3><ul class="list">${next}</ul>` : ''}
+      const openQ = (d.quizzes || []).filter((q) => q.kind === 'manual' ? mState(q) === 'open' : q.best === null || q.best === undefined).length; const pendT = tasks.filter((t) => !t.submitted_at).length;
+      const tiles = `<div class="tiles">${[['tasks', '📌', 'تاسكات مستنياك', pendT], ['quiz', '📝', 'كويزات متاحة', openQ], ['code', '💻', 'محرر الكود', ''], ['forum', '💬', 'اسأل في المنتدى', ''], ['pay', '💳', me.locked ? 'فعّل اشتراكك' : 'الدفع', me.locked ? '!' : '']].map(([k, i, l, n]) => `<button class="tile" data-go="${k}"><span class="ti">${i}</span><b>${l}</b>${n !== '' ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
+      return `${tiles}${installCard()}<div class="pcard pad onboard"><div><b>🚀 جديد في البرمجة؟ ابدأ من هنا</b><p class="dim">مسار خطوة بخطوة من الصفر، مع محرر كود وتمارين بتتصحح لوحدها.</p></div><button class="btn btn--sm" data-go="path">طريقي ←</button> <button class="btn btn--sm" data-go="code">محرر الكود</button></div>${sessionCard()}<h3 class="sec">الإعلانات</h3>${ann}${next ? `<h3 class="sec">تاسكات جاية</h3><ul class="list">${next}</ul>` : ''}
       <div class="stats3"><div><b class="mono">${doneN}/${mats.length}</b><span>مواد خلصتها</span></div><div><b class="mono">${subN}/${tasks.length}</b><span>تاسكات سلّمتها</span></div><div><b class="mono">${att.length ? Math.round((pres / att.length) * 100) + '%' : '-'}</b><span>حضورك</span></div></div>`;
     },
-    notes: () => mats.filter((m) => m.kind !== 'video').map(row).join('') || '<p class="empty">لسه مفيش مذكرات.</p>',
-    videos: () => mats.filter((m) => m.kind === 'video').map(row).join('') || '<p class="empty">لسه مفيش فيديوهات.</p>',
+    notes: () => lockMsg() + mats.filter((m) => m.kind !== 'video').map(row).join('') || '<p class="empty">لسه مفيش مذكرات.</p>',
+    videos: () => lockMsg() + mats.filter((m) => m.kind === 'video').map(row).join('') || '<p class="empty">لسه مفيش فيديوهات.</p>',
     tasks: () => tasks.map((t) => {
       const late = t.due_at && new Date(t.due_at) < new Date();
       const graded = t.score !== null && t.score !== undefined;
@@ -185,7 +191,7 @@ function portal(app, d, tok) {
   };
   const ctx = { tabNow: () => tab, tok, d, me, sb, S: null, goto: (tb, pre) => { codePre = pre || null; tab = tb; sessionStorage.setItem('peso_tab', tb); show(); scrollTo(0, 0); }, bump: (n) => { d.points = (d.points || 0) + (n || 0); const el = document.querySelector('.pts b'); if (el) el.textContent = d.points; } };
   let codePre = null;
-  const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
+  const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); pane.dataset.tab = tab; if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'pay') import('./pay.js').then((m) => m.mountStudentPay(pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
   show();
   document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); show(); };
 

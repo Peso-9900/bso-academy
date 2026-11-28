@@ -27,7 +27,7 @@ async function route() {
   const h = location.hash;
   const v = h.startsWith('#/admin') && !PREVIEW ? 'admin' : h.startsWith('#/student') && !PREVIEW ? 'student' : h.startsWith('#/courses') && !PREVIEW ? 'courses' : h.startsWith('#/showcase') && !PREVIEW ? 'showcase' : 'landing';
   if (v === view) return;
-  view = v; window.scrollTo(0, 0);
+  view = v; window.scrollTo(0, 0); import('./shell.js').then((m) => m.unmountShell());
   document.documentElement.dataset.theme = THEME;
   if (!theme) theme = (await import(`./themes/${THEME}.js`)).default;
   document.body.classList.toggle('ac-mode', v !== 'landing');

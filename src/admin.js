@@ -3,6 +3,7 @@ import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
+import { mountShell, unmountShell, tabBtn } from './shell.js';
 
 
 const MB = 1048576;
@@ -92,6 +93,7 @@ export async function renderAdmin(app, brand) {
 }
 
 function loginView(app) {
+  unmountShell();
   app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><a href="#top" class="btn btn--sm">الموقع</a></nav>
   <div class="acwrap narrow"><div class="pcard"><div class="pcard__h yellow"><h2>لوحة التحكم</h2><span class="sticker s4 mono" dir="ltr">ADMIN</span></div>
   <form class="form" id="lform"><label class="field"><span>Email</span><input name="email" type="email" dir="ltr" class="mono" autocomplete="username" required /></label>
@@ -107,7 +109,7 @@ function loginView(app) {
 }
 
 async function loadAll() {
-  const [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp, qsub] = await Promise.all([
+  const [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp, qsub, pys] = await Promise.all([
     sb.from('bookings').select('id,code,grade,seq,full_name,phone,guardian_phone,created_at,mode,last_login,admin_note,chat_muted').order('seq', { ascending: false }),
     sb.from('materials').select('*').order('created_at', { ascending: false }),
     sb.from('tasks').select('*').order('created_at', { ascending: false }),
@@ -127,18 +129,19 @@ async function loadAll() {
     sb.from('exercise_progress').select('booking_id,exercise_id,lang,passed_at'),
     sb.from('roadmap_progress').select('*'),
     sb.from('quiz_subs').select('*'),
+    sb.from('payments').select('id,status,amount,created_at'),
   ]);
-  const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp, qsub].find((x) => x.error);
+  const err = [b, m, t, s, a, at, d, qz, qa, kb, se, ce, st, ch, pt, ex, ep, rp, qsub, pys].find((x) => x.error);
   if (err) return err.error;
   const settings = {}; st.data.forEach((x) => { settings[x.key] = x.value; });
-  Object.assign(S, { rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data, quizzes: qz.data, qa: qa.data, kb: kb.data, sess: se.data, certs: ce.data, settings, chat: ch.data, pts: pt.data, exs: ex.data, exp: ep.data, rmp: rp.data, qs: qsub.data });
+  Object.assign(S, { pys: pys.data, rows: b.data, mats: m.data, tasks: t.data, subs: s.data, anns: a.data, att: at.data, done: d.data, quizzes: qz.data, qa: qa.data, kb: kb.data, sess: se.data, certs: ce.data, settings, chat: ch.data, pts: pt.data, exs: ex.data, exp: ep.data, rmp: rp.data, qs: qsub.data });
   return null;
 }
 
 const manualEnded = (q) => q.ends_at && new Date(q.ends_at) <= new Date();
 const pendingQuiz = () => S.quizzes.filter((q) => q.kind === 'manual' && manualEnded(q)).reduce((n, q) => n + S.qs.filter((x) => x.quiz_id === q.id && !x.graded_at).length, 0);
 const pendingTask = () => S.subs.filter((x) => x.score === null || x.score === undefined).length;
-const badge = (k) => { const n = k === 'quiz' ? pendingQuiz() : k === 'task' ? pendingTask() : 0; return n ? ` (${n})` : ''; };
+const badge = (k) => { const n = k === 'quiz' ? pendingQuiz() : k === 'task' ? pendingTask() : k === 'pay' ? (S.pys || []).filter((x) => x.status === 'pending').length : 0; return n ? ` <em class="bd">${n}</em>` : ''; };
 const el4 = (r, g, m) => (g === 'all' || r.grade === g) && (m === 'all' || r.mode === m);
 const pctOf = (sc, mx) => (sc === null || sc === undefined || !mx ? null : Math.round((sc / mx) * 100));
 const gradeItems = () => [
@@ -156,20 +159,21 @@ function parseManual(txt) {
   return out;
 }
 const csvDl = (name, rows) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); };
-const TABS = [['over', 'نظرة عامة'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['grades', '📊 الدرجات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['proj', '🚀 المعرض'], ['forum', '💬 المنتدى'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['scan', '📷 مسح الحضور'], ['att', 'الحضور'], ['site', 'الموقع']];
+const TABS = [['over', 'نظرة عامة'], ['pay', '💳 المدفوعات'], ['stu', 'الطلاب'], ['mat', 'المحتوى'], ['task', 'التاسكات'], ['quiz', 'كويزات'], ['grades', '📊 الدرجات'], ['kb', 'المكتبة'], ['cls', 'الحصص'], ['chat', 'الشات'], ['proj', '🚀 المعرض'], ['forum', '💬 المنتدى'], ['rep', 'تقارير وشهادات'], ['ex', 'تمارين الكود'], ['ann', 'الإعلانات'], ['scan', '📷 مسح الحضور'], ['att', 'الحضور'], ['site', 'الموقع']];
 const grpOpts = (v = 'all') => ['all', 'A', 'B'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'كل المجموعات', A: 'A · أولى', B: 'B · تانية' }[g]}</option>`).join('');
 const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option value="${g}" ${g === v ? 'selected' : ''}>${{ all: 'سنتر + أونلاين', center: 'سنتر بس', online: 'أونلاين بس' }[g]}</option>`).join('');
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
 
 async function shell(app) {
   app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="backup">💾 نسخة احتياطية</button><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
-  <div class="acwrap wide"><div class="tabs" id="tabs"></div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
+  <div class="acwrap wide shell"><div class="tabs" id="tabs"></div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
   <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>
   <div class="modal" id="rmodal" hidden><div class="modal__box rbox"><button class="modal__x" id="rx">×</button><div class="pcard pad" id="rbody"></div></div></div>`;
   const pane = document.getElementById('pane');
+  mountShell(document.getElementById('tabs'), ['over', 'stu', 'pay', 'task'], { over: 'نظرة عامة', stu: 'الطلاب', pay: 'المدفوعات', task: 'التاسكات' });
   const err = await loadAll();
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
-  const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${k === S.tab ? 'on' : ''}">${l}${badge(k)}</button>`).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
+  const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => tabBtn(k, l, k === S.tab, badge(k))).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'pay') import('./pay.js').then((m) => m.mountAdminPay(pane, () => S.tab, S)); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
   document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (t) { S.tab = t; draw(); } };
   document.getElementById('refresh').onclick = reload;
@@ -314,7 +318,7 @@ const V = {
     const today = new Date().toDateString();
     const recent = r.slice(0, 6).map((x) => `<li><b class="code mono">${esc(x.code)}</b> ${esc(x.full_name)} <span class="dim">· ${MODE_L[x.mode]}</span></li>`).join('');
     const lastAtt = S.att.filter((x) => x.day === S.day); 
-    return `<div class="kpis">${kpi('إجمالي الطلاب', r.length, 'y')}${kpi('A · أولى', a, 'p')}${kpi('B · تانية', b, 'b')}${kpi('أونلاين', on, 'g')}${kpi('سنتر', r.length - on)}${kpi('حجوزات النهاردة', r.filter((x) => new Date(x.created_at).toDateString() === today).length)}${kpi('تسليمات مستنية تصحيح', pend, pend ? 'p' : '')}${kpi('حضور اليوم المحدد', lastAtt.length)}</div>
+    return `<div class="kpis">${kpi('إجمالي الطلاب', r.length, 'y')}${kpi('مدفوعات مستنية', (S.pys || []).filter((x) => x.status === 'pending').length, 'p')}${kpi('إيرادات مقبولة (ج)', (S.pys || []).filter((x) => x.status === 'approved').reduce((a, x) => a + Number(x.amount), 0).toLocaleString('en'), 'g')}${kpi('A · أولى', a, 'p')}${kpi('B · تانية', b, 'b')}${kpi('أونلاين', on, 'g')}${kpi('سنتر', r.length - on)}${kpi('حجوزات النهاردة', r.filter((x) => new Date(x.created_at).toDateString() === today).length)}${kpi('تسليمات مستنية تصحيح', pend, pend ? 'p' : '')}${kpi('حضور اليوم المحدد', lastAtt.length)}</div>
     <div class="two2"><div class="pcard pad"><h3>آخر الحجوزات</h3><ul class="list">${recent || '<li class="dim">لسه مفيش.</li>'}</ul></div>
     <div class="pcard pad"><h3>الأكاديمية</h3><ul class="list"><li>${S.mats.filter((m) => m.kind === 'note').length} مذكرة · ${S.mats.filter((m) => m.kind === 'video').length} فيديو</li><li>${S.tasks.length} تاسك · ${S.subs.length} تسليم</li><li>${S.anns.length} إعلان</li></ul><p class="dim">الدفع (فودافون/اتصالات/أورنج كاش): هيتضاف بعدين.</p></div></div>`;
   },
@@ -361,6 +365,7 @@ const V = {
   },
   scan() { return '<div id="scanroot"></div>'; },
   proj() { return ''; },
+  pay() { return ''; },
   forum() { return ''; },
   att() {
     const list = S.rows.filter((r) => !S.agrade || r.grade === S.agrade).sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);
