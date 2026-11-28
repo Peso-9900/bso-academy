@@ -1,4 +1,4 @@
-const V = 'cb-v3';
+const V = 'cb-v4';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== 'cb-cdn').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -1,4 +1,4 @@
-import { t, lang, mode, setMode, setLang } from './i18n.js';
+import { t, lang, setLang } from './i18n.js';
 let deferred = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; document.dispatchEvent(new Event('cb-install-ready')); });
@@ -6,8 +6,7 @@ addEventListener('appinstalled', () => { deferred = null; document.querySelector
 export function registerSW() { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }
 
 export const controls = () => `<span class="ctl" data-notr>
-  <button class="ctl__b" data-act="lang" aria-label="language" title="العربية / English">${lang() === 'en' ? 'ع' : 'EN'}</button>
-  <button class="ctl__b" data-act="mode" aria-label="theme" title="Dark / Light">${mode() === 'dark' ? '☀️' : '🌙'}</button></span>`;
+  <button class="ctl__b" data-act="lang" aria-label="language" title="العربية / English">${lang() === 'en' ? 'ع' : 'EN'}</button></span>`;
 export const installBtn = (cls = 'btn btn--sm') => (standalone() ? '' : `<button class="${cls} installbtn" data-act="install">📲 ${t('تحميل التطبيق', 'Install app')}</button>`);
 export const installCard = () => (standalone() ? '' : `<div class="installcard pcard"><img src="icon-192.png" alt="" width="64" height="64" /><div><b>${t('حمّل تطبيق Code Boy', 'Get the Code Boy app')}</b><p>${t('شغّله من شاشة موبايلك زي أي تطبيق: أسرع ومن غير متصفح.', 'Open it from your home screen like any app: faster, no browser bar.')}</p></div><button class="btn btn--sm" data-act="install">📲 ${t('تحميل التطبيق', 'Install app')}</button></div>`);
 
@@ -24,6 +23,5 @@ function modal() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'lang') setLang(lang() === 'en' ? 'ar' : 'en');
-  else if (b.dataset.act === 'mode') { setMode(mode() === 'dark' ? 'light' : 'dark'); document.querySelectorAll('[data-act=mode]').forEach((x) => { x.textContent = mode() === 'dark' ? '☀️' : '🌙'; }); }
   else if (b.dataset.act === 'install') { if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch { /* ignore */ } deferred = null; } else modal(); }
 });

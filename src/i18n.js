@@ -1,15 +1,14 @@
 // Language (AR/EN) and light/dark mode helpers
 export const lang = () => (localStorage.getItem('cb_lang') === 'en' ? 'en' : 'ar');
 export const t = (ar, en) => (lang() === 'en' ? en : ar);
-export const mode = () => localStorage.getItem('cb_mode') || 'light';
+export const mode = () => 'light';
 let DICT = null; const orig = new WeakMap(); let obs = null;
 
-export function applyChrome() {
+export function applyChrome() { localStorage.removeItem('cb_mode');
   const l = lang(); const h = document.documentElement;
   h.lang = l; h.dir = l === 'en' ? 'ltr' : 'rtl'; h.dataset.lang = l; h.dataset.mode = mode();
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = mode() === 'dark' ? '#14141c' : '#ffd60a';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = '#ffd60a';
 }
-export function setMode(m) { localStorage.setItem('cb_mode', m); applyChrome(); document.dispatchEvent(new Event('cb-mode')); }
 export function setLang(l) { localStorage.setItem('cb_lang', l); location.reload(); }
 
 const ARABIC = /[\u0600-\u06FF]/;

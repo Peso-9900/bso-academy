@@ -175,10 +175,6 @@ pre.code{background:#111;color:#a6f21b;border-radius:12px;padding:14px;overflow-
 /* English / LTR */
 html[data-lang=en] body{font-family:'Cairo','Space Grotesk',sans-serif}
 html[data-lang=en] .tabs{direction:ltr}
-/* dark mode: invert the whole UI, then restore things that must keep their real colours */
-html[data-mode=dark]{filter:invert(1) hue-rotate(180deg) saturate(.9) brightness(.96);background:#fff}
-html[data-mode=dark] img,html[data-mode=dark] video,html[data-mode=dark] canvas,html[data-mode=dark] .codebox,html[data-mode=dark] .cardscale,html[data-mode=dark] .cert,html[data-mode=dark] .certhost,html[data-mode=dark] .pvtag,html[data-mode=dark] .ic-qr,html[data-mode=dark] .bwin,html[data-mode=dark] .sticker,html[data-mode=dark] pre.code{filter:invert(1) hue-rotate(180deg)}
-html[data-mode=dark] .codebox *,html[data-mode=dark] .cardscale *{filter:none}
 .stage__b pre.code{max-width:100%;overflow-x:auto;white-space:pre;direction:ltr;text-align:left}
 .stage__b .rowact,.cs .rowact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .stage__b .rowact .btn{white-space:normal;flex:1 1 140px}
