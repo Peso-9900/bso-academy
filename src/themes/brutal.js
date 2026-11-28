@@ -6,7 +6,7 @@ export default {
   brand: 'PESO<span class="lt">!</span><small>CODE CLUB</small>',
   init() { typeInto('typed', 'console.log("هلا!")', 90); },
   landing: () => `
-  <nav class="bnav"><a class="logo" href="#top">PESO!</a><a href="#book" class="btn btn--sm">احجز</a></nav>
+  <nav class="bnav"><a class="logo" href="#top">PESO!</a><div class="navr"><a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm">احجز</a></div></nav>
   <div class="strip mono" dir="ltr"><div><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span></div></div>
   <header class="bhero" id="top">
     <div class="bhero__t">

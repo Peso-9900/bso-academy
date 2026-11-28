@@ -9,6 +9,8 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import './style.css';
 import './cards.css';
 import { renderAdmin } from './admin.js';
+import { renderStudent } from './student.js';
+import './academy.css';
 import { renderBooking, PREVIEW } from './core.js';
 
 const app = document.getElementById('app');
@@ -16,13 +18,15 @@ const THEME = import.meta.env.VITE_THEME || 'brutal';
 let theme = null; let view = '';
 
 async function route() {
-  const v = location.hash.startsWith('#/admin') && !PREVIEW ? 'admin' : 'landing';
+  const h = location.hash;
+  const v = h.startsWith('#/admin') && !PREVIEW ? 'admin' : h.startsWith('#/student') && !PREVIEW ? 'student' : 'landing';
   if (v === view) return;
   view = v; window.scrollTo(0, 0);
-  if (v === 'admin') { document.documentElement.dataset.theme = 'admin'; renderAdmin(app); return; }
-  document.body.classList.remove('admin-mode');
   document.documentElement.dataset.theme = THEME;
   if (!theme) theme = (await import(`./themes/${THEME}.js`)).default;
+  document.body.classList.toggle('ac-mode', v !== 'landing');
+  if (v === 'admin') return renderAdmin(app, theme.brand);
+  if (v === 'student') return renderStudent(app);
   app.innerHTML = theme.landing();
   renderBooking(document.getElementById('bookwrap'), theme);
   theme.init && theme.init();

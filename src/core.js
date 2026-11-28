@@ -25,6 +25,12 @@ export const FORM_HTML = `
       </div>
       <em class="err" data-for="year"></em>
     </div>
+    <div class="field"><span>هتحضر إزاي؟</span>
+      <div class="years">
+        <label class="year"><input type="radio" name="mode" value="center" checked /><div><b>🏫</b><strong>في السنتر</strong><small>حضور وجهًا لوجه</small></div></label>
+        <label class="year"><input type="radio" name="mode" value="online" /><div><b>💻</b><strong>أونلاين</strong><small>من البيت</small></div></label>
+      </div>
+    </div>
     <button class="btn btn--lg btn--block" id="submitbtn" type="submit"><span>تأكيد الحجز</span></button>
     <p class="form__note mono" dir="ltr">// بياناتك سرية ومحدش يشوفها غير المدرّس</p>
     <p class="err err--form" id="formerr"></p>
@@ -87,6 +93,7 @@ export function showCard(wrap, theme, b, returning, demo) {
       <div class="check">✓</div>
       <h3>${returning ? 'حجزك مسجّل' : 'تم الحجز بنجاح!'}</h3>
       <p>كودك هو <b class="mono acc big">${b.code}</b> في مجموعة <b>${GRADE_LABEL[b.grade]}</b>.<br class="br-m"> احفظ الكارت وصوّره، وهتحتاجه معاك.</p>
+      <p><a class="btn btn--sm" href="#/student">ادخل بوابة الطلاب ←</a></p>
     </div>
     <div class="cardstage" id="cardstage"></div>
     <div class="success__actions">
