@@ -168,7 +168,7 @@ const modeOpts = (v = 'all') => ['all', 'center', 'online'].map((g) => `<option 
 const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + MODE_L[m] : ''}`;
 
 async function shell(app) {
-  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="backup">💾 نسخة احتياطية</button><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
+  app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><a class="btn btn--sm swp" id="tostu" href="#/student">🎓 طالب</a><button class="btn btn--sm" id="backup">💾 نسخة احتياطية</button><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
   <div class="acwrap wide shell"><div class="tabs" id="tabs"></div><div id="pane"><div class="skel" aria-label="loading"><i></i><i></i><i></i></div></div></div>
   <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>
   <div class="modal" id="rmodal" hidden><div class="modal__box rbox"><button class="modal__x" id="rx">×</button><div class="pcard pad" id="rbody"></div></div></div>`;

@@ -427,3 +427,5 @@ body.dlg-open{overflow:hidden}
 .dlg .dlg__ok{background:#a6f21b !important;color:#111 !important}
 .dlg.danger .dlg__ok{background:#ff3d8b !important}
 .dlg .dlg__no{background:#fff !important;color:#111 !important}
+.swp{background:#111 !important;color:#ffd60a !important;border-color:#111 !important;text-decoration:none;white-space:nowrap}
+.swp[hidden]{display:none !important}

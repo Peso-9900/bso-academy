@@ -78,12 +78,13 @@ function portal(app, d, tok) {
       </div>
     </section>
   `;
-  app.innerHTML = nav('<button class="btn btn--sm" id="out">خروج</button>') + bannerHTML(d.public && d.public.banner) + `
+  app.innerHTML = nav('<a class="btn btn--sm swp" id="toadm" href="#/admin" hidden>🛠 أدمن</a><button class="btn btn--sm" id="out">خروج</button>') + bannerHTML(d.public && d.public.banner) + `
   <div class="acwrap shell">
     <div class="tabs" id="tabs">${tabs.map(([k, l]) => tabBtn(k, l, k === tab)).join('')}</div>
     <div id="pane"></div>
   </div>`;
   const pane = document.getElementById('pane');
+  sb.auth.getSession().then(async ({ data: sd }) => { if (!sd || !sd.session) return; const r = await sb.rpc('is_admin'); const a = document.getElementById('toadm'); if (a && r.data === true) a.hidden = false; }).catch(() => {});
   mountShell(document.getElementById('tabs'), ['home', 'tasks', 'quiz', 'forum'], { home: 'نظرة عامة', tasks: 'التاسكات', quiz: 'كويزات', forum: 'المنتدى' });
   const lockMsg = () => me.locked ? '<div class="lockbn">🔒 المحتوى مقفول لحد ما الدفع يتقبل (اللي عليه علامة «مجاني» مفتوح ليك). <button class="btn btn--sm" data-go="pay">ادفع دلوقتي</button></div>' : '';
   const row = (m) => {
