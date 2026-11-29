@@ -373,7 +373,6 @@ const V = {
     <label class="field"><span>العنوان</span><input name="title" required /></label>
     <label class="field"><span>وصف (اختياري)</span><input name="desc" /></label>
     <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
-    <label class="field"><span>الدرجة النهائية للكويز (أي رقم: 5 أو 10 أو 20...)</span><input name="max" type="number" min="1" max="1000" step="any" value="20" dir="ltr" class="mono" required /></label>
     <label class="field"><span>ملف المذكرة (أي حجم لحد 900MB)</span><input name="file" type="file" accept="application/pdf,image/*,.zip,.rar,.pptx,.docx,.txt" /></label>
     <label class="field"><span>لينك (يوتيوب غير مدرج، أو لينك)</span><input name="url" dir="ltr" class="mono" placeholder="https://..." /></label>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
@@ -443,6 +442,7 @@ Object.assign(V, {
     <label class="field"><span>النوع</span><select name="kind" onchange="const m=this.value==='manual',f=this.form;document.getElementById('mqf').hidden=!m;document.getElementById('qtextwrap').hidden=!m;document.getElementById('qbwrap').hidden=m;f.qtext.value=f.dataset.mex;f.qtext.placeholder=f.dataset.mex"><option value="auto">اختيارات (بيتصحح لوحده)</option><option value="manual">مقالي (إنت اللي بتصححه، بميعاد بداية ونهاية)</option></select></label>
     <label class="field"><span>العنوان</span><input name="title" required /></label><label class="field"><span>وصف (اختياري)</span><input name="desc" /></label>
     <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
+    <label class="field"><span>الدرجة النهائية للكويز (أي رقم: 5 أو 10 أو 20...)</span><input name="max" type="number" min="1" max="1000" step="any" value="20" dir="ltr" class="mono" required /></label>
     <div id="mqf" hidden><div class="two"><label class="field"><span>بيبدأ</span><input name="starts" type="datetime-local" dir="ltr" class="mono" /></label><label class="field"><span>بيقفل (الإجابات بتوصلك بعده)</span><input name="ends" type="datetime-local" dir="ltr" class="mono" /></label></div></div>
     <div id="qtextwrap" hidden><label class="field"><span>الأسئلة</span><textarea name="qtext" rows="8" placeholder="${esc(MQEX)}"></textarea></label>
     <p class="dim" id="qhint">سؤال في كل سطر، وبعده | وزنه. الدرجة النهائية بتتظبط على الرقم اللي كاتبه فوق. مثال: اشرح الـ loop | 5</p></div>
