@@ -1,6 +1,6 @@
 import { sb } from './supabase.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast, fmtSize, copyText, bannerHTML, downloadParts } from './ui.js';
-import { downloadCertPdf } from './cert.js';
+import { downloadCertPdf, certHTML } from './cert.js';
 import { t } from './i18n.js';
 import { controls, installBtn, installCard } from './pwa.js';
 import { startCountdown, icsOf } from './community.js';
@@ -50,14 +50,31 @@ function portal(app, d, tok) {
   const subN = tasks.filter((t) => t.submitted_at).length;
   const total = mats.length + tasks.length;
   const pct = total ? Math.round(((doneN + subN) / total) * 100) : 0;
+  const pts = d.points ?? 0, LVSTEP = 50, lv = Math.floor(pts / LVSTEP) + 1, into = pts % LVSTEP, LVN = ['مبتدئ', 'متحمّس', 'مبرمج صغير', 'محترف', 'هكر', 'أسطورة'];
   const att = d.attendance; const pres = att.filter((a) => a.status !== 'absent').length;
   clearInterval(chatTimer);
   const tabs = [['home', 'الرئيسية'], ['path', 'طريقي'], ['code', 'محرر الكود'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['grades', 'درجاتي'], ['lib', 'المكتبة'], ['show', 'معرض المشاريع'], ['forum', 'المنتدى'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي'], ['pay', 'الدفع']];
   let tab = sessionStorage.getItem('peso_tab') || 'home';
   app.innerHTML = nav('<button class="btn btn--sm" id="out">خروج</button>') + bannerHTML(d.public && d.public.banner) + `
   <div class="acwrap shell">
-    <section class="hello pcard"><div><span class="mono dim" dir="ltr">${esc(me.code)} · ${esc(MODE_L[me.mode])}</span><h1>أهلا يا ${esc(me.name.split(' ')[0])} 👋</h1><p>${GL[me.grade]} · مجموعة ${esc(me.grade)}</p><p class="pts">⭐ <b class="mono">${d.points ?? 0}</b> نقطة${d.rank ? ` · الترتيب <b class="mono">#${d.rank}</b>` : ''}</p></div>
-      <div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b><small>تقدمك</small></div></section>
+    <section class="hello hero2 pcard">
+      <i class="h2d h2d1"></i><i class="h2d h2d2"></i><i class="h2d h2d3"></i>
+      <div class="h2-main">
+        <div class="h2-av" aria-hidden="true">${esc([...me.name.trim()][0] || '?')}</div>
+        <div class="h2-t"><span class="mono h2-code" dir="ltr">${esc(me.code)} · ${esc(MODE_L[me.mode])}</span>
+          <h1>أهلا يا ${esc(me.name.split(' ')[0])} <svg class="h2-wave" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-4a1.5 1.5 0 0 1 3 0v6.5m0-4.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 14.5a1.5 1.5 0 0 1 2.4-1.7L7 14"/></svg></h1>
+          <p class="h2-sub">${GL[me.grade]} · مجموعة ${esc(me.grade)}</p>
+          <div class="h2-chips"><span class="h2c c1"><svg viewBox="0 0 24 24" width="18" height="18" fill="#111" stroke="#111" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg><b class="mono">${pts}</b> نقطة</span>${d.rank ? `<span class="h2c c2"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>الترتيب <b class="mono">#${d.rank}</b></span>` : ''}<span class="h2c c3"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>لفل <b class="mono">${lv}</b> · ${LVN[Math.min(lv - 1, LVN.length - 1)]}</span></div>
+        </div>
+      </div>
+      <div class="h2-ring"><div class="ring" style="--p:${pct}"><b class="mono">${pct}%</b><small>تقدمك</small></div></div>
+      <div class="h2-bars">
+        <div class="h2-msg">${pct === 0 ? 'ابدأ أول خطوة النهاردة، وهتفرق معاك.' : pct < 40 ? 'بداية حلوة! كمّل وخلّي الحماس شغال.' : pct < 80 ? 'ماشي صح! قربت من خط النهاية.' : 'أسطورة! خلصت تقريبًا كل حاجة.'}</div>
+        <div class="h2-bar"><span>اللفل الجاي <b class="mono">${into}/${LVSTEP}</b></span><i><u style="width:${Math.round((into / LVSTEP) * 100)}%"></u></i></div>
+        <div class="h2-bar b2"><span>مواد خلصتها <b class="mono">${doneN}/${mats.length}</b></span><i><u style="width:${mats.length ? Math.round((doneN / mats.length) * 100) : 0}%"></u></i></div>
+        <div class="h2-bar b3"><span>تاسكات سلّمتها <b class="mono">${subN}/${tasks.length}</b></span><i><u style="width:${tasks.length ? Math.round((subN / tasks.length) * 100) : 0}%"></u></i></div>
+      </div>
+    </section>
     <div class="tabs" id="tabs">${tabs.map(([k, l]) => tabBtn(k, l, k === tab)).join('')}</div>
     <div id="pane"></div>
   </div>`;
@@ -162,7 +179,7 @@ function portal(app, d, tok) {
   };
   const boardView = () => `<div class="pcard pad"><h3>🏆 متصدرين مجموعة ${esc(me.grade)}</h3>${(d.board || []).map((p, i) => `<div class="brow ${p.me ? 'me' : ''}"><span class="rk mono">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}</span><b>${esc(p.first_name)}${p.me ? ' (إنت)' : ''}</b><span class="mono">${p.pts}</span></div>`).join('') || '<p class="empty">لسه مفيش نقط.</p>'}
     <p class="dim">النقط: حضور +١٠ · تأخير +٥ · درجات التاسكات · كل إجابة صح في الكويز +٢ · كل مادة خلصتها +٢</p></div>`;
-  const certView = () => (d.certs || []).map((c) => `<article class="item"><div class="item__h"><b>🎓 ${esc(c.title)}</b><span class="sticker mono" dir="ltr">${esc(c.serial)}</span></div><p>${esc(c.course || '')}</p><p class="dim">${fmtDay(c.issued_at)}</p><button class="btn btn--sm" data-cert="${c.id}">⬇ نزّل الشهادة PDF</button></article>`).join('') || '<p class="empty">لسه مفيش شهادات. هتظهر هنا لما المدرس يصدرها.</p>';
+  const certView = () => (d.certs || []).map((c) => `<article class="item"><div class="cprev">${certHTML({ ...c, name: me.name })}</div><div class="item__h"><b>${esc(c.title)}</b><span class="sticker mono" dir="ltr">${esc(c.serial)}</span></div><p>${esc(c.course || '')}</p><p class="dim">${fmtDay(c.issued_at)}</p><button class="btn btn--sm" data-cert="${c.id}">⬇ نزّل الشهادة PDF</button></article>`).join('') || '<p class="empty">لسه مفيش شهادات. هتظهر هنا لما المدرس يصدرها.</p>';
   const views = {
     path: () => '', code: () => '', show: () => '', forum: () => '', pay: () => '',
     home: () => {
@@ -191,7 +208,8 @@ function portal(app, d, tok) {
   };
   const ctx = { tabNow: () => tab, tok, d, me, sb, S: null, goto: (tb, pre) => { codePre = pre || null; tab = tb; sessionStorage.setItem('peso_tab', tb); show(); scrollTo(0, 0); }, bump: (n) => { d.points = (d.points || 0) + (n || 0); const el = document.querySelector('.pts b'); if (el) el.textContent = d.points; } };
   let codePre = null;
-  const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); pane.dataset.tab = tab; if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'pay') import('./pay.js').then((m) => m.mountStudentPay(pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } if (tab === 'home') sb.rpc('student_payments', { p_token: tok }).then(({ data: pd }) => { const el = pane.querySelector('#paybn'); if (!el || !pd || !pd.list) return; const p = pd.list.filter((x) => x.status === 'pending').length, r = pd.list.filter((x) => x.status === 'rejected').length; el.innerHTML = p ? '<div class="okbn" style="background:#FFE45C;color:#111">⏳ طلب الدفع بتاعك قيد المراجعة. هنفتح لك المحتوى أول ما يتقبل.</div>' : (r && me.locked) ? '<div class="lockbn">❌ آخر طلب دفع اترفض. افتح الدفع وابعت إيصال تاني. <button class="btn btn--sm" data-go="pay">الدفع</button></div>' : ''; }); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
+  const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); pane.dataset.tab = tab; if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'pay') import('./pay.js').then((m) => m.mountStudentPay(pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } if (tab === 'cert') requestAnimationFrame(() => pane.querySelectorAll('.cprev').forEach((p) => { const x = p.firstElementChild; if (x) x.style.transform = `scale(${p.clientWidth / 1123})`; }));
+    if (tab === 'home') sb.rpc('student_payments', { p_token: tok }).then(({ data: pd }) => { const el = pane.querySelector('#paybn'); if (!el || !pd || !pd.list) return; const p = pd.list.filter((x) => x.status === 'pending').length, r = pd.list.filter((x) => x.status === 'rejected').length; el.innerHTML = p ? '<div class="okbn" style="background:#FFE45C;color:#111">⏳ طلب الدفع بتاعك قيد المراجعة. هنفتح لك المحتوى أول ما يتقبل.</div>' : (r && me.locked) ? '<div class="lockbn">❌ آخر طلب دفع اترفض. افتح الدفع وابعت إيصال تاني. <button class="btn btn--sm" data-go="pay">الدفع</button></div>' : ''; }); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
   show();
   document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); show(); };
 

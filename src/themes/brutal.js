@@ -32,12 +32,12 @@ export default {
   <section class="section lp" id="features">
     <div class="lp__h"><span class="sticker s4 mono" dir="ltr">WHY CODE BOY</span><h2>ليه <mark>كود بوي</mark>؟</h2></div>
     <div class="lpgrid">
-      <div class="lpc"><i>💻</i><h3>محرر كود جوه الموقع</h3><p>اكتب وجرّب الكود من الموبايل أو اللابتوب من غير ما تنزّل أي حاجة.</p></div>
-      <div class="lpc"><i>🧭</i><h3>مسار من الصفر</h3><p>خطوات مترتبة وتمارين بتتصحح لوحدها، تمشي فيها بالسرعة اللي تناسبك.</p></div>
-      <div class="lpc"><i>📝</i><h3>كويزات وتاسكات</h3><p>تسليم واجبات بملفات، ودرجات وتعليق من المدرس على شغلك.</p></div>
-      <div class="lpc"><i>🎥</i><h3>سنتر أو أونلاين</h3><p>اختار اللي يريحك. لينك الحصة بيظهر لك قبلها بشوية مع عدّاد تنازلي.</p></div>
-      <div class="lpc"><i>🏆</i><h3>نقط ومتصدرين</h3><p>كل حضور ومذاكرة بياخدوا نقط، وتنافس زمايلك في مجموعتك.</p></div>
-      <div class="lpc"><i>🎓</i><h3>شهادة وتقارير</h3><p>شهادة باسمك بعد ما تخلّص، وولي الأمر يتابع تقدمك.</p></div>
+      <div class="lpc"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg></i><h3>محرر كود جوه الموقع</h3><p>اكتب وجرّب الكود من الموبايل أو اللابتوب من غير ما تنزّل أي حاجة.</p></div>
+      <div class="lpc"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></i><h3>مسار من الصفر</h3><p>خطوات مترتبة وتمارين بتتصحح لوحدها، تمشي فيها بالسرعة اللي تناسبك.</p></div>
+      <div class="lpc"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v3H9zM8.5 13l2.5 2.5 4.5-5"/></svg></i><h3>كويزات وتاسكات</h3><p>تسليم واجبات بملفات، ودرجات وتعليق من المدرس على شغلك.</p></div>
+      <div class="lpc"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></i><h3>سنتر أو أونلاين</h3><p>اختار اللي يريحك. لينك الحصة بيظهر لك قبلها بشوية مع عدّاد تنازلي.</p></div>
+      <div class="lpc"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></i><h3>نقط ومتصدرين</h3><p>كل حضور ومذاكرة بياخدوا نقط، وتنافس زمايلك في مجموعتك.</p></div>
+      <div class="lpc"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5M22 9v6"/></svg></i><h3>شهادة وتقارير</h3><p>شهادة باسمك بعد ما تخلّص، وولي الأمر يتابع تقدمك.</p></div>
     </div>
   </section>
   <section class="section lp">
