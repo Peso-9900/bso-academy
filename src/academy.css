@@ -392,3 +392,5 @@ nav.bnav .logo .cb-logo{height:40px}
 .freebar .rowact{display:flex;flex-wrap:wrap;gap:8px}.freebar .btn{white-space:nowrap}
 .cbl--nav .cb-logo{height:40px}@media(max-width:560px){.cbl--nav .cb-logo{height:36px}}
 .lockbadge,.freebadge{font-size:13px!important;padding:4px 10px!important;white-space:nowrap}
+.pcard.freebar .rowact{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.pcard.freebar .rowact .btn{width:100%!important;min-width:0!important;flex:none!important;white-space:normal!important;text-align:center;line-height:1.3;padding:10px 12px!important}
