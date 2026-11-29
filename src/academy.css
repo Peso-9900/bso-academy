@@ -377,3 +377,15 @@ nav.bnav .logo .cb-logo{height:40px}
 .item--lock{background:repeating-linear-gradient(135deg,#fff,#fff 12px,#fff6fb 12px,#fff6fb 24px)}
 .lockrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:3px dashed #111;border-radius:12px;padding:10px 14px;font-weight:800;margin-top:8px}
 .freebar .btn.on,.rowact .btn.on{background:#a3f01c}
+/* quiz builder + images */
+.qimg{display:block;max-width:100%;max-height:340px;margin:8px auto;border:3px solid #111;border-radius:12px;background:#fff;object-fit:contain}
+.qb{display:grid;gap:14px}.qbhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.qbc{border:3px solid #111;border-radius:16px;padding:12px;background:#fffbe9;box-shadow:4px 4px 0 #111;display:grid;gap:10px}
+.qbc__h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.qbc__h .rowact{display:flex;gap:6px}
+.qbimg__p{display:grid;gap:8px;justify-items:start}.qbimg__p img{max-width:100%;max-height:220px;border:3px solid #111;border-radius:10px;background:#fff}
+.qbopts{display:grid;gap:8px}
+.qbo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border:3px solid #111;border-radius:12px;padding:6px 8px;background:#fff}
+.qbo.right{background:#d9ffa0}.qbo input[type=radio]{width:22px;height:22px;accent-color:#111}
+.qbot{min-width:0;border:2px solid #111;border-radius:8px;padding:8px;font:inherit;font-weight:700;background:#fff}
+.opt{border:3px solid #111;border-radius:12px;margin:6px 0;padding:10px 12px;background:#fff}.opt:has(input:checked){background:#ffe45c}

@@ -3,6 +3,7 @@ import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
+import { QB, mountQB, collectQB, resetQB, loadQB } from './qbuilder.js';
 import { mountShell, unmountShell, tabBtn, IC } from './shell.js';
 
 
@@ -173,7 +174,7 @@ async function shell(app) {
   mountShell(document.getElementById('tabs'), ['over', 'stu', 'pay', 'task'], { over: 'نظرة عامة', stu: 'الطلاب', pay: 'المدفوعات', task: 'التاسكات' });
   const err = await loadAll();
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
-  const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => tabBtn(k, l, k === S.tab, badge(k))).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'pay') import('./pay.js').then((m) => m.mountAdminPay(pane, () => S.tab, S)); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
+  const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => tabBtn(k, l, k === S.tab, badge(k))).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'quiz') { const qb = pane.querySelector('#qbox'); if (qb) mountQB(qb); } if (S.tab === 'pay') import('./pay.js').then((m) => m.mountAdminPay(pane, () => S.tab, S)); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
   document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (t) { S.tab = t; draw(); } };
   pane.addEventListener('click', (e) => { const g = e.target.closest('[data-gt]'); if (g) { S.tab = g.dataset.gt; draw(); scrollTo(0, 0); } });
@@ -218,6 +219,8 @@ async function shell(app) {
       const a = document.createElement('a'); a.href = u.signedUrl; a.download = x.file_name || ''; document.body.appendChild(a); a.click(); a.remove();
       if (!x.viewed_at) { const t0 = new Date().toISOString(); const r = await sb.from('submissions').update({ viewed_at: t0 }).eq('id', x.id); if (!r.error) { x.viewed_at = t0; draw(); } }
     }
+    else if (d.editquiz) { const q = S.quizzes.find((x) => x.id === d.editquiz); const n = S.qa.filter((a) => a.quiz_id === q.id).length; if (n && !confirm(`${n} طالب حلّوا الكويز ده. لو غيّرت الأسئلة، درجاتهم القديمة هتفضل زي ما هي. تكمّل؟`)) return; loadQB(q); draw(); const f = pane.querySelector('#fquiz'); f.title.value = q.title; f.desc.value = q.description || ''; f.lesson.value = q.lesson || ''; f.grp.value = q.grp; f.mode.value = q.mode; f.kind.disabled = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if (d.qcancel) { resetQB(); draw(); }
     else if (d.delquiz) { if (confirm('حذف الكويز ونتايجه؟')) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
     else if (d.delex) { if (confirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟')) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
     else if (d.delkb) guard(sb.from('kb_items').delete().eq('id', d.delkb), 'اتحذف');
@@ -271,10 +274,11 @@ async function shell(app) {
         const st = new Date(f.starts.value), en = new Date(f.ends.value); if (en <= st) return toast('النهاية لازم تبقى بعد البداية', true);
         await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, kind: 'manual', starts_at: st.toISOString(), ends_at: en.toISOString(), max_score: qs.reduce((a, x) => a + x.pts, 0) }), `اتنشر ✓ (${qs.length} سؤال)`);
       } else if (f.id === 'fquiz') {
-        const { qs, errs } = parseQuiz(f.qtext.value);
-        if (errs.length) return toast(errs[0], true);
-        if (!qs.length) return toast('اكتب سؤال واحد على الأقل', true);
-        await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs }), `اتنشر ✓ (${qs.length} سؤال)`);
+        const { qs, err } = collectQB(); if (err) return toast(err, true);
+        const row = { title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs };
+        const wasEdit = QB.editId;
+        const ok = wasEdit ? await guard(sb.from('quizzes').update(row).eq('id', wasEdit), `اتحفظ ✓ (${qs.length} سؤال)`) : await guard(sb.from('quizzes').insert(row), `اتنشر ✓ (${qs.length} سؤال)`);
+        if (ok) { resetQB(); draw(); }
       } else if (f.id === 'fex') {
         const { tests, errs } = parseTests(f.tests.value); if (errs.length) return toast(errs[0], true); if (!tests.length) return toast('اكتب اختبار واحد على الأقل', true);
         const langs = ['python', 'javascript'].filter((l) => f['l_' + l].checked); if (!langs.length) return toast('اختار لغة واحدة على الأقل', true);
@@ -413,18 +417,19 @@ Object.assign(V, {
       ${miss.length ? `<p class="dim">ماسلّموش: ${miss.map((r) => esc(r.code)).join('، ')}</p>` : ''}</div>`;
     };
     const stt = (q) => { const n = Date.now(); return n < new Date(q.starts_at) ? '🔒 لسه ما بدأش' : n <= new Date(q.ends_at) ? '🟢 مفتوح' : '⏹ اتقفل'; };
-    return `<div class="two2"><form class="pcard pad form" id="fquiz" data-aex="${esc(QEX)}" data-mex="${esc(MQEX)}"><h3>كويز جديد</h3>
-    <label class="field"><span>النوع</span><select name="kind" onchange="const m=this.value==='manual',f=this.form;document.getElementById('mqf').hidden=!m;document.getElementById('qhint').textContent=m?f.dataset.mh:f.dataset.ah;f.qtext.value=m?f.dataset.mex:f.dataset.aex;f.qtext.placeholder=f.qtext.value"><option value="auto">اختيارات (بيتصحح لوحده)</option><option value="manual">مقالي (إنت اللي بتصححه، بميعاد بداية ونهاية)</option></select></label>
+    return `<div class="two2"><form class="pcard pad form" id="fquiz" data-aex="${esc(QEX)}" data-mex="${esc(MQEX)}"><h3>${QB.editId ? '✏️ تعديل كويز' : 'كويز جديد'}</h3>
+    <label class="field"><span>النوع</span><select name="kind" onchange="const m=this.value==='manual',f=this.form;document.getElementById('mqf').hidden=!m;document.getElementById('qtextwrap').hidden=!m;document.getElementById('qbwrap').hidden=m;f.qtext.value=f.dataset.mex;f.qtext.placeholder=f.dataset.mex"><option value="auto">اختيارات (بيتصحح لوحده)</option><option value="manual">مقالي (إنت اللي بتصححه، بميعاد بداية ونهاية)</option></select></label>
     <label class="field"><span>العنوان</span><input name="title" required /></label><label class="field"><span>وصف (اختياري)</span><input name="desc" /></label>
     <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
     <div id="mqf" hidden><div class="two"><label class="field"><span>بيبدأ</span><input name="starts" type="datetime-local" dir="ltr" class="mono" /></label><label class="field"><span>بيقفل (الإجابات بتوصلك بعده)</span><input name="ends" type="datetime-local" dir="ltr" class="mono" /></label></div></div>
-    <label class="field"><span>الأسئلة</span><textarea name="qtext" rows="10" required placeholder="${esc(QEX)}">${esc(QEX)}</textarea></label>
-    <p class="dim" id="qhint" data-ah="كل سؤال في فقرة منفصلة (سطر فاضي بينهم). الاختيارات بتبدأ بـ - والإجابة الصح بنجمة * في آخر الاختيار. شرح: اختياري." data-mh="سؤال في كل سطر، وبعده | ودرجته. مثال: اشرح الـ loop | 5">كل سؤال في فقرة منفصلة (سطر فاضي بينهم). الاختيارات بتبدأ بـ - والإجابة الصح بنجمة * في آخر الاختيار. شرح: اختياري.</p>
+    <div id="qtextwrap" hidden><label class="field"><span>الأسئلة</span><textarea name="qtext" rows="8" placeholder="${esc(MQEX)}"></textarea></label>
+    <p class="dim" id="qhint">سؤال في كل سطر، وبعده | ودرجته. مثال: اشرح الـ loop | 5</p></div>
+    <div id="qbwrap"><div id="qbox" class="qb"></div></div>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
-    <button class="btn btn--block" type="submit">نشر الكويز</button></form>
+    <button class="btn btn--block" type="submit">${QB.editId ? 'حفظ التعديل' : 'نشر الكويز'}</button>${QB.editId ? '<button class="btn btn--block" type="button" data-qcancel="1">إلغاء التعديل</button>' : ''}</form>
     <div>${S.quizzes.map((q) => {
     if (q.kind === 'manual') { const subs = S.qs.filter((x) => x.quiz_id === q.id); const un = subs.filter((x) => !x.graded_at).length; return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${q.max_score} درجة · ${stt(q)}</p><p class="dim">${fmtD(q.starts_at)} ← ${fmtD(q.ends_at)} · ${subs.length} سلّم${manualEnded(q) && un ? ` · ${un} مستني تصحيح` : ''}</p><div class="rowact"><button class="btn btn--sm" data-mq="${q.id}">${S.mq === q.id ? 'اقفل' : 'الإجابات والتصحيح'}</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>${S.mq === q.id ? detail(q) : ''}`; }
-    const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
+    const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm" data-editquiz="${q.id}">✏️ تعديل الأسئلة</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
   },
   grades() {
     const its = gradeItems(); const rows = S.rows.filter((r) => !S.agrade || r.grade === S.agrade).sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);
