@@ -1,4 +1,5 @@
 import { sb } from './supabase.js';
+import { askConfirm, askPrompt } from './dialog.js';
 import { esc, fmtD, fmtDay, safeUrl, toast, WM, GL } from './ui.js';
 import { controls, installBtn } from './pwa.js';
 import { initI18n } from './i18n.js';
@@ -32,7 +33,7 @@ export async function mountStudent(tab, pane, ctx) {
     pane.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.like) { b.disabled = true; await sb.rpc('student_project_like', { p_token: tok, p_id: b.dataset.like }); draw(); }
-      else if (b.dataset.pdel && confirm('تمسح المشروع؟')) { await sb.rpc('student_project_del', { p_token: tok, p_id: b.dataset.pdel }); draw(); }
+      else if (b.dataset.pdel && (await askConfirm('تمسح المشروع؟'))) { await sb.rpc('student_project_del', { p_token: tok, p_id: b.dataset.pdel }); draw(); }
     };
     pane.onsubmit = async (e) => {
       e.preventDefault(); const f = e.target; const btn = f.querySelector('button'); btn.disabled = true;
@@ -58,7 +59,7 @@ export async function mountStudent(tab, pane, ctx) {
         ${t.mine ? `<button class="btn btn--sm red" data-fdel="${t.id}">امسح سؤالي</button>` : ''}</article>`).join('') || '<p class="empty">لسه مفيش أسئلة. ابدأ إنت!</p>'}`;
       if (open) { const el = pane.querySelector(`[data-tid="${open}"] input`); el && el.focus(); }
     };
-    pane.onclick = async (e) => { const b = e.target.closest('button'); if (b && b.dataset.fdel && confirm('تمسح؟')) { await sb.rpc('student_forum_del', { p_token: tok, p_id: b.dataset.fdel }); draw(); } };
+    pane.onclick = async (e) => { const b = e.target.closest('button'); if (b && b.dataset.fdel && (await askConfirm('تمسح؟'))) { await sb.rpc('student_forum_del', { p_token: tok, p_id: b.dataset.fdel }); draw(); } };
     pane.onsubmit = async (e) => {
       e.preventDefault(); const f = e.target; const btn = f.querySelector('button'); btn.disabled = true;
       const reply = f.classList.contains('rform'); open = reply ? f.closest('[data-tid]').dataset.tid : null;
@@ -101,16 +102,16 @@ export async function mountAdmin(tab, pane, tabNow) {
     }
   };
   const sp = (v) => v.split('|');
-  pane.onclick = (e) => {
+  pane.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.ps) { const [id, s] = sp(d.ps); guard(sb.from('projects').update({ status: s }).eq('id', id), s === 'approved' ? 'اتنشر ✓' : 'اتخفى'); }
     else if (d.pf) { const [id, v] = sp(d.pf); guard(sb.from('projects').update({ featured: v === 'true' }).eq('id', id)); }
-    else if (d.pd) { if (confirm('تمسح المشروع؟')) guard(sb.from('projects').delete().eq('id', d.pd), 'اتمسح'); }
+    else if (d.pd) { if ((await askConfirm('تمسح المشروع؟'))) guard(sb.from('projects').delete().eq('id', d.pd), 'اتمسح'); }
     else if (d.fb) { const [id, v] = sp(d.fb); guard(sb.from('forum_posts').update({ best: v === 'true' }).eq('id', id)); }
     else if (d.fh) { const [id, v] = sp(d.fh); guard(sb.from('forum_posts').update({ hidden: v === 'true' }).eq('id', id)); }
     else if (d.fp) { const [id, v] = sp(d.fp); guard(sb.from('forum_posts').update({ pinned: v === 'true' }).eq('id', id)); }
     else if (d.fs) { const [id, v] = sp(d.fs); guard(sb.from('forum_posts').update({ solved: v === 'true' }).eq('id', id)); }
-    else if (d.fd) { if (confirm('تمسح؟')) guard(sb.from('forum_posts').delete().eq('id', d.fd), 'اتمسح'); }
+    else if (d.fd) { if ((await askConfirm('تمسح؟'))) guard(sb.from('forum_posts').delete().eq('id', d.fd), 'اتمسح'); }
   };
   pane.onsubmit = (e) => {
     e.preventDefault(); const f = e.target; const body = f.body.value.trim(); if (!body) return;

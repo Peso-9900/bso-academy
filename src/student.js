@@ -1,4 +1,5 @@
 import { sb } from './supabase.js';
+import { askConfirm, askPrompt } from './dialog.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast, fmtSize, copyText, bannerHTML, downloadParts } from './ui.js';
 import { downloadCertPdf, certHTML } from './cert.js';
 import { t } from './i18n.js';
@@ -109,14 +110,15 @@ function portal(app, d, tok) {
     }).join('');
   };
   let quizOpen = null; let quizRes = null;
+  const mxOf = (q) => +q.max_score || 20; const scl = (q, v, t) => +((v / (t || 1)) * mxOf(q)).toFixed(2);
   const quizView = () => {
     const qs = d.quizzes || [];
     if (quizOpen) {
       const z = qs.find((q) => q.id === quizOpen);
       if (z.kind === 'manual') return manualView(z);
       if (quizRes) {
-        return `<article class="item"><div class="item__h"><b>${esc(z.title)}</b><span class="sticker ok mono" dir="ltr">${quizRes.score}/${quizRes.total}</span></div>
-        <p class="offc">${quizRes.attempts > 1 ? 'المحاولة دي للتدريب بس · ' : ''}🏅 الدرجة الرسمية (أول محاولة): <b class="mono" dir="ltr">${quizRes.official}/${quizRes.official_total}</b></p>
+        return `<article class="item"><div class="item__h"><b>${esc(z.title)}</b><span class="sticker ok mono" dir="ltr">${scl(z, quizRes.score, quizRes.total)}/${mxOf(z)}</span></div>
+        <p class="offc">${quizRes.attempts > 1 ? 'المحاولة دي للتدريب بس · ' : ''}🏅 الدرجة الرسمية (أول محاولة): <b class="mono" dir="ltr">${scl(z, quizRes.official, quizRes.official_total)}/${mxOf(z)}</b> <span class="dim">(${quizRes.score} من ${quizRes.total} إجابات صح)</span></p>
         <p>${quizRes.score === quizRes.total ? 'ممتاز! كله صح 🎉' : quizRes.score >= quizRes.total / 2 ? 'كويس! راجع الغلط وجرّب تاني.' : 'مفيش مشكلة، راجع الشرح وجرّب تاني.'}</p>
         ${z.questions.map((q, i) => { const r = quizRes.review[i]; const ok = r.picked === r.correct; return `<div class="qrev ${ok ? 'ok' : 'no'}"><b>${i + 1}. ${esc(q.q)}</b>${q.img ? `<img class="qimg" src="${esc(q.img)}" alt="" loading="lazy" />` : ''}<p>${ok ? '✓ إجابتك صح: ' : '✗ إجابتك: ' + (r.picked >= 0 ? esc(q.options[r.picked]) : 'مفيش') + ' · الصح: '}<b>${esc(q.options[r.correct])}</b></p>${r.explain ? `<p class="dim">${esc(r.explain)}</p>` : ''}</div>`; }).join('')}
         <div class="rowact"><button class="btn btn--sm" data-qretry="${z.id}">جرّب تاني</button><button class="btn btn--sm" data-qback="1">رجوع</button></div></article>`;
@@ -132,7 +134,7 @@ function portal(app, d, tok) {
         const msg = { locked: '🔒 بيفتح ' + fmtD(q.starts_at) + ' · بيقفل ' + fmtD(q.ends_at), open: '⏰ مفتوح ودلوقتي · بيقفل ' + fmtD(q.ends_at) + ' · التسليم مرة واحدة', graded: '✅ اتصحح', wait: '✅ اتسلّم (مينفعش يتعدّل) · مستني تصحيح المدرس', missed: '⚠️ الميعاد خلص ومسلّمتش' }[st];
         return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b>${chip}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${q.nq} سؤال · كويز بيصححه المدرس</p><p class="mstate ${st}">${msg}</p>${st === 'locked' ? '' : `<button class="btn btn--sm" data-qopen="${q.id}">${st === 'open' ? 'ابدأ الكويز' : 'افتح'}</button>`}</article>`;
       }
-      return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b>${q.best !== null && q.best !== undefined ? `<span class="sticker ok mono" dir="ltr">${q.best}/${q.total}</span>` : ''}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${(q.questions || []).length} سؤال${q.attempts ? ` · 🏅 درجتك الرسمية (أول محاولة) ${q.best}/${q.total}${q.attempts > 1 ? ` · آخر محاولة ${q.last_score}/${q.last_total} (تدريب)` : ''}` : ''}</p><button class="btn btn--sm" data-qopen="${q.id}">${q.attempts ? 'جرّب تاني (تدريب)' : 'ابدأ الكويز'}</button></article>`;
+      return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b>${q.best !== null && q.best !== undefined ? `<span class="sticker ok mono" dir="ltr">${scl(q, q.best, q.total)}/${mxOf(q)}</span>` : ''}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${(q.questions || []).length} سؤال${q.attempts ? ` · 🏅 درجتك الرسمية (أول محاولة) ${scl(q, q.best, q.total)}/${mxOf(q)}${q.attempts > 1 ? ` · آخر محاولة ${scl(q, q.last_score, q.last_total)}/${mxOf(q)} (تدريب)` : ''}` : ''}</p><button class="btn btn--sm" data-qopen="${q.id}">${q.attempts ? 'جرّب تاني (تدريب)' : 'ابدأ الكويز'}</button></article>`;
     }).join('') || '<p class="empty">لسه مفيش كويزات.</p>';
   };
   const mState = (q) => {
@@ -145,7 +147,7 @@ function portal(app, d, tok) {
     if (st === 'open') {
       return `<form class="item qform" data-mform="${z.id}"><div class="item__h"><b>📝 ${esc(z.title)}</b><span class="sticker s4 mono" dir="ltr">${z.nq} Q</span></div>
         <p class="mstate open">بيقفل ${fmtD(z.ends_at)} · الإجابات بتتسلّم مرة واحدة ومينفعش تتعدّل بعد التسليم</p>
-        ${z.questions.map((q, i) => `<label class="field"><span>${i + 1}. ${esc(q.q)}${q.pts ? ` <small class="dim">(${q.pts} درجة)</small>` : ''}</span><textarea name="a${i}" rows="4" maxlength="4000" placeholder="اكتب إجابتك...">${esc(ans[i] || '')}</textarea></label>`).join('')}
+        ${z.questions.map((q, i) => `<label class="field"><span>${i + 1}. ${esc(q.q)}${q.pts ? ` <small class="dim">(${+((q.pts / (z.questions.reduce((a, x) => a + (+x.pts || 0), 0) || 1)) * (+z.max_score || 1)).toFixed(2)} درجة)</small>` : ''}</span><textarea name="a${i}" rows="4" maxlength="4000" placeholder="اكتب إجابتك...">${esc(ans[i] || '')}</textarea></label>`).join('')}
         <div class="rowact"><button class="btn" type="submit">سلّم الإجابات</button>${back}</div></form>`;
     }
     return `<article class="item"><div class="item__h"><b>📝 ${esc(z.title)}</b>${st === 'graded' ? `<span class="sticker ok mono" dir="ltr">${z.my_score}/${z.max_score}</span>` : ''}</div>
@@ -158,7 +160,7 @@ function portal(app, d, tok) {
     const items = [];
     (d.quizzes || []).forEach((q) => {
       if (q.kind === 'manual') { const st = mState(q); items.push({ t: q.title, k: 'كويز', done: st === 'graded', sc: q.my_score, mx: q.max_score, note: st === 'graded' ? '' : { locked: 'لسه مفتحش', open: q.my_at ? 'اتسلّم' : 'مفتوح', wait: 'مستني التصحيح', missed: 'مسلّمتش' }[st], fb: q.my_fb }); }
-      else if (q.best !== null && q.best !== undefined) items.push({ t: q.title, k: 'كويز', done: true, sc: q.best, mx: q.total, note: '' });
+      else if (q.best !== null && q.best !== undefined) items.push({ t: q.title, k: 'كويز', done: true, sc: scl(q, q.best, q.total), mx: mxOf(q), note: '' });
     });
     (d.tasks || []).forEach((t) => { const g = t.score !== null && t.score !== undefined; items.push({ t: t.title, k: 'تاسك', done: g, sc: t.score, mx: t.max_score, note: g ? '' : t.submitted_at ? (t.viewed_at ? 'المدرس شافه، مستني الدرجة' : 'اتسلّم') : 'لسه ماسلّمتش', fb: t.feedback }); });
     const done = items.filter((x) => x.done && x.mx);
@@ -253,7 +255,7 @@ function portal(app, d, tok) {
     if (f.dataset.qform) {
       e.preventDefault(); e.stopImmediatePropagation(); const z = d.quizzes.find((x) => x.id === f.dataset.qform);
       const ans = z.questions.map((_, i) => { const r = f.querySelector(`[name=q${i}]:checked`); return r ? +r.value : -1; });
-      if (ans.includes(-1) && !confirm('في أسئلة ماجاوبتهاش. تسلّم كده؟')) return;
+      if (ans.includes(-1) && !(await askConfirm('في أسئلة ماجاوبتهاش. تسلّم كده؟', { title: 'تسليم الكويز', icon: '📨', ok: 'سلّم', cancel: 'راجع إجاباتي', danger: false }))) return;
       const { data: res, error } = await sb.rpc('student_quiz_submit', { p_token: tok, p_quiz: z.id, p_answers: ans });
       if (error) { toast('حصلت مشكلة', true); return; }
       quizRes = res; const fresh = await sb.rpc('student_data', { p_token: tok }); if (fresh.data) mergeD(fresh.data);
@@ -262,7 +264,7 @@ function portal(app, d, tok) {
     if (f.dataset.mform) {
       e.preventDefault(); e.stopImmediatePropagation(); const z = d.quizzes.find((x) => x.id === f.dataset.mform);
       const ans = z.questions.map((_, i) => f['a' + i].value.trim());
-      if (!confirm(ans.some((x) => !x) ? 'في أسئلة ماجاوبتهاش، ومش هتقدر تعدّل بعد التسليم. تسلّم كده؟' : 'بعد التسليم مش هتقدر تعدّل الإجابات. تسلّم؟')) return;
+      if (!(await askConfirm(ans.some((x) => !x) ? 'في أسئلة ماجاوبتهاش، ومش هتقدر تعدّل بعد التسليم. تسلّم كده؟' : 'بعد التسليم مش هتقدر تعدّل الإجابات. تسلّم؟', { title: 'تسليم الإجابات', icon: '📨', ok: 'سلّم', cancel: 'راجع إجاباتي', danger: false }))) return;
       const btn = f.querySelector('[type=submit]'); btn.disabled = true;
       const { error } = await sb.rpc('student_manual_submit', { p_token: tok, p_quiz: z.id, p_answers: ans });
       if (error) { btn.disabled = false; toast(/closed/.test(error.message) ? 'الميعاد خلص' : /not_started/.test(error.message) ? 'الكويز لسه مفتحش' : /already_submitted/.test(error.message) ? 'اتسلّم قبل كده ومينفعش يتعدّل' : /graded/.test(error.message) ? 'اتصحح خلاص' : 'حصلت مشكلة', true); return; }

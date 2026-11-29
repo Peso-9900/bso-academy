@@ -1,4 +1,5 @@
 import { sb } from './supabase.js';
+import { askConfirm, askPrompt } from './dialog.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
 import { downloadCertPdf } from './cert.js';
@@ -214,11 +215,11 @@ async function shell(app) {
     else if (d.fm !== undefined) { S.mode = d.fm; draw(); }
     else if (d.fp !== undefined) { S.pf = d.fp; draw(); }
     else if (d.card) { const r = S.rows.find((x) => x.id === d.card); document.getElementById('modal').hidden = false; const mc = mountResponsiveCard(document.getElementById('mstage'), { ...r, guardian_phone: r.guardian_phone }, BRAND); document.getElementById('mdl').onclick = () => downloadCard(mc.node(), r.code); }
-    else if (d.del) { const r = S.rows.find((x) => x.id === d.del); if (confirm(`حذف ${r.full_name} (${r.code})؟ هيتمسح معاه تسليماته وحضوره. الكود مش هيتعاد.`)) guard(sb.from('bookings').delete().eq('id', r.id), 'اتحذف'); }
+    else if (d.del) { const r = S.rows.find((x) => x.id === d.del); if ((await askConfirm(`حذف ${r.full_name} (${r.code})؟ هيتمسح معاه تسليماته وحضوره. الكود مش هيتعاد.`))) guard(sb.from('bookings').delete().eq('id', r.id), 'اتحذف'); }
     else if (d.free) { const m = S.mats.find((x) => x.id === d.free); guard(sb.from('materials').update({ free: !m.free }).eq('id', m.id), m.free ? 'بقى مدفوع' : 'بقى مجاني ✓'); }
     else if (d.freelesson !== undefined) { const n = +d.freelesson; const g = S.mats.filter((m) => (m.lesson || 0) === n); const to = !g.every((m) => m.free); guard(sb.from('materials').update({ free: to }).in('id', g.map((m) => m.id)), to ? 'الدرس بقى مجاني ✓' : 'الدرس بقى مدفوع'); }
-    else if (d.delmat) { if (confirm('حذف المحتوى ده؟')) { const m = S.mats.find((x) => x.id === d.delmat); const urls = (m.parts && m.parts.length ? m.parts.map((p) => p.url) : [m.url]).filter((u) => u.includes('/storage/v1/object/public/materials/')); if (urls.length) await sb.storage.from('materials').remove(urls.map((u) => decodeURIComponent(u.split('/materials/')[1]))); guard(sb.from('materials').delete().eq('id', m.id), 'اتحذف'); } }
-    else if (d.deltask) { if (confirm('حذف التاسك وكل التسليمات؟')) guard(sb.from('tasks').delete().eq('id', d.deltask), 'اتحذف'); }
+    else if (d.delmat) { if ((await askConfirm('حذف المحتوى ده؟'))) { const m = S.mats.find((x) => x.id === d.delmat); const urls = (m.parts && m.parts.length ? m.parts.map((p) => p.url) : [m.url]).filter((u) => u.includes('/storage/v1/object/public/materials/')); if (urls.length) await sb.storage.from('materials').remove(urls.map((u) => decodeURIComponent(u.split('/materials/')[1]))); guard(sb.from('materials').delete().eq('id', m.id), 'اتحذف'); } }
+    else if (d.deltask) { if ((await askConfirm('حذف التاسك وكل التسليمات؟'))) guard(sb.from('tasks').delete().eq('id', d.deltask), 'اتحذف'); }
     else if (d.delann) guard(sb.from('announcements').delete().eq('id', d.delann), 'اتحذف');
     else if (d.pin) { const a = S.anns.find((x) => x.id === d.pin); guard(sb.from('announcements').update({ pinned: !a.pinned }).eq('id', a.id)); }
     else if (d.open) {
@@ -239,18 +240,18 @@ async function shell(app) {
       const a = document.createElement('a'); a.href = u.signedUrl; a.download = x.file_name || ''; document.body.appendChild(a); a.click(); a.remove();
       if (!x.viewed_at) { const t0 = new Date().toISOString(); const r = await sb.from('submissions').update({ viewed_at: t0 }).eq('id', x.id); if (!r.error) { x.viewed_at = t0; draw(); } }
     }
-    else if (d.editquiz) { const q = S.quizzes.find((x) => x.id === d.editquiz); const n = S.qa.filter((a) => a.quiz_id === q.id).length; if (n && !confirm(`${n} طالب حلّوا الكويز ده. لو غيّرت الأسئلة، درجاتهم القديمة هتفضل زي ما هي. تكمّل؟`)) return; loadQB(q); draw(); const f = pane.querySelector('#fquiz'); f.title.value = q.title; f.desc.value = q.description || ''; f.lesson.value = q.lesson || ''; f.grp.value = q.grp; f.mode.value = q.mode; f.kind.disabled = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if (d.editquiz) { const q = S.quizzes.find((x) => x.id === d.editquiz); const n = S.qa.filter((a) => a.quiz_id === q.id).length; if (n && !(await askConfirm(`${n} طالب حلّوا الكويز ده. لو غيّرت الأسئلة، درجاتهم القديمة هتفضل زي ما هي. تكمّل؟`, { title: 'الكويز اتحل قبل كده', icon: '⚠️', ok: 'كمّل التعديل', danger: false }))) return; loadQB(q); draw(); const f = pane.querySelector('#fquiz'); f.title.value = q.title; f.desc.value = q.description || ''; f.lesson.value = q.lesson || ''; f.max.value = q.max_score || 20; f.grp.value = q.grp; f.mode.value = q.mode; f.kind.disabled = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (d.qcancel) { resetQB(); draw(); }
-    else if (d.delquiz) { if (confirm('حذف الكويز ونتايجه؟')) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
-    else if (d.delex) { if (confirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟')) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
+    else if (d.delquiz) { if ((await askConfirm('حذف الكويز ونتايجه؟'))) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
+    else if (d.delex) { if ((await askConfirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟'))) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
     else if (d.delkb) guard(sb.from('kb_items').delete().eq('id', d.delkb), 'اتحذف');
     else if (d.delcls) guard(sb.from('class_sessions').delete().eq('id', d.delcls), 'اتحذف');
     else if (d.delchat) guard(sb.from('chat_messages').delete().eq('id', d.delchat), 'اتحذفت');
     else if (d.mute) { const r = S.rows.find((x) => x.id === d.mute); guard(sb.from('bookings').update({ chat_muted: !r.chat_muted }).eq('id', r.id), r.chat_muted ? 'اتفتح الشات للطالب' : 'اتكتم الطالب'); }
     else if (d.cg) { S.cgrade = d.cg; draw(); }
-    else if (d.cert) { const r = S.rows.find((x) => x.id === d.cert); const course = prompt(`اسم الكورس اللي ${r.full_name} أتمّه؟`, 'كورس البرمجة من الصفر'); if (course === null) return; guard(sb.from('certificates').insert({ booking_id: r.id, course: course.trim() }), 'اتصدرت الشهادة ✓'); }
+    else if (d.cert) { const r = S.rows.find((x) => x.id === d.cert); const course = (await askPrompt(`اسم الكورس اللي ${r.full_name} أتمّه؟`, 'كورس البرمجة من الصفر', { title: 'إصدار شهادة', icon: '🎓', ok: 'أصدر الشهادة', cancel: 'إلغاء', danger: false })); if (course === null) return; guard(sb.from('certificates').insert({ booking_id: r.id, course: course.trim() }), 'اتصدرت الشهادة ✓'); }
     else if (d.certdl) { const c = S.certs.find((x) => x.id === d.certdl); const r = S.rows.find((x) => x.id === c.booking_id); b.disabled = true; try { await downloadCertPdf({ ...c, name: r.full_name }); } catch { toast('حصلت مشكلة', true); } b.disabled = false; }
-    else if (d.delcert) { if (confirm('حذف الشهادة؟')) guard(sb.from('certificates').delete().eq('id', d.delcert), 'اتحذفت'); }
+    else if (d.delcert) { if ((await askConfirm('حذف الشهادة؟'))) guard(sb.from('certificates').delete().eq('id', d.delcert), 'اتحذفت'); }
     else if (d.rep) {
       const r = S.rows.find((x) => x.id === d.rep); const box = document.getElementById('rbody'); document.getElementById('rmodal').hidden = false;
       const paint = () => { const txt = reportText(r, S.rmonth, S.rnote[r.id] || ''); box.innerHTML = `<h3>تقرير ${esc(r.full_name)} · ${S.rmonth}</h3><p class="dim">ده مجرد مسودة جاهزة. الموقع مابيبعتش حاجة لأي حد. انسخها وابعتها إنت لولي الأمر.</p><textarea id="rnote" rows="2" placeholder="ملاحظة تضيفها (اختياري)">${esc(S.rnote[r.id] || '')}</textarea><textarea id="rtxt" rows="11" class="rtxt">${esc(txt)}</textarea><div class="rowact"><button class="btn" id="rcopy">نسخ النص</button><a class="btn btn--sm" id="rwa" target="_blank" rel="noopener" href="https://wa.me/${waPhone(r.guardian_phone)}?text=${encodeURIComponent(txt)}">فتح واتساب ولي الأمر</a></div>`; };
@@ -292,10 +293,10 @@ async function shell(app) {
         const qs = parseManual(f.qtext.value); if (!qs.length) return toast('اكتب سؤال واحد على الأقل', true);
         if (!f.starts.value || !f.ends.value) return toast('حدد وقت البداية والنهاية', true);
         const st = new Date(f.starts.value), en = new Date(f.ends.value); if (en <= st) return toast('النهاية لازم تبقى بعد البداية', true);
-        await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, kind: 'manual', starts_at: st.toISOString(), ends_at: en.toISOString(), max_score: qs.reduce((a, x) => a + x.pts, 0) }), `اتنشر ✓ (${qs.length} سؤال)`);
+        await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, kind: 'manual', starts_at: st.toISOString(), ends_at: en.toISOString(), max_score: +f.max.value || qs.reduce((a, x) => a + x.pts, 0) }), `اتنشر ✓ (${qs.length} سؤال)`);
       } else if (f.id === 'fquiz') {
         const { qs, err } = collectQB(); if (err) return toast(err, true);
-        const row = { title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs };
+        const row = { title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, max_score: +f.max.value > 0 ? +f.max.value : 20 };
         const wasEdit = QB.editId;
         const ok = wasEdit ? await guard(sb.from('quizzes').update(row).eq('id', wasEdit), `اتحفظ ✓ (${qs.length} سؤال)`) : await guard(sb.from('quizzes').insert(row), `اتنشر ✓ (${qs.length} سؤال)`);
         if (ok) { resetQB(); draw(); }
@@ -372,6 +373,7 @@ const V = {
     <label class="field"><span>العنوان</span><input name="title" required /></label>
     <label class="field"><span>وصف (اختياري)</span><input name="desc" /></label>
     <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
+    <label class="field"><span>الدرجة النهائية للكويز (أي رقم: 5 أو 10 أو 20...)</span><input name="max" type="number" min="1" max="1000" step="any" value="20" dir="ltr" class="mono" required /></label>
     <label class="field"><span>ملف المذكرة (أي حجم لحد 900MB)</span><input name="file" type="file" accept="application/pdf,image/*,.zip,.rar,.pptx,.docx,.txt" /></label>
     <label class="field"><span>لينك (يوتيوب غير مدرج، أو لينك)</span><input name="url" dir="ltr" class="mono" placeholder="https://..." /></label>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
@@ -443,13 +445,13 @@ Object.assign(V, {
     <label class="field"><span>رقم الدرس (اختياري)</span><input name="lesson" type="number" min="0" dir="ltr" class="mono" /></label>
     <div id="mqf" hidden><div class="two"><label class="field"><span>بيبدأ</span><input name="starts" type="datetime-local" dir="ltr" class="mono" /></label><label class="field"><span>بيقفل (الإجابات بتوصلك بعده)</span><input name="ends" type="datetime-local" dir="ltr" class="mono" /></label></div></div>
     <div id="qtextwrap" hidden><label class="field"><span>الأسئلة</span><textarea name="qtext" rows="8" placeholder="${esc(MQEX)}"></textarea></label>
-    <p class="dim" id="qhint">سؤال في كل سطر، وبعده | ودرجته. مثال: اشرح الـ loop | 5</p></div>
+    <p class="dim" id="qhint">سؤال في كل سطر، وبعده | وزنه. الدرجة النهائية بتتظبط على الرقم اللي كاتبه فوق. مثال: اشرح الـ loop | 5</p></div>
     <div id="qbwrap"><div id="qbox" class="qb"></div></div>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
     <button class="btn btn--block" type="submit">${QB.editId ? 'حفظ التعديل' : 'نشر الكويز'}</button>${QB.editId ? '<button class="btn btn--block" type="button" data-qcancel="1">إلغاء التعديل</button>' : ''}</form>
     <div>${S.quizzes.map((q) => {
     if (q.kind === 'manual') { const subs = S.qs.filter((x) => x.quiz_id === q.id); const un = subs.filter((x) => !x.graded_at).length; return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${q.max_score} درجة · ${stt(q)}</p><p class="dim">${fmtD(q.starts_at)} ← ${fmtD(q.ends_at)} · ${subs.length} سلّم${manualEnded(q) && un ? ` · ${un} مستني تصحيح` : ''}</p><div class="rowact"><button class="btn btn--sm" data-mq="${q.id}">${S.mq === q.id ? 'اقفل' : 'الإجابات والتصحيح'}</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>${S.mq === q.id ? detail(q) : ''}`; }
-    const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm" data-editquiz="${q.id}">✏️ تعديل الأسئلة</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
+    const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · الدرجة النهائية ${q.max_score || 20} · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm" data-editquiz="${q.id}">✏️ تعديل الأسئلة</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
   },
   grades() {
     const its = gradeItems(); const rows = S.rows.filter((r) => !S.agrade || r.grade === S.agrade).sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);

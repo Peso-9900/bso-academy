@@ -1,4 +1,5 @@
 import { sb } from './supabase.js';
+import { askConfirm, askPrompt } from './dialog.js';
 import { esc, fmtD, toast, copyText } from './ui.js';
 
 import etisalatUrl from './logos/etisalat-cash.webp';
@@ -8,7 +9,7 @@ export const LOGO = {
   orange: `<img src="${orangeUrl}" class="plogo plogo--o" alt="Orange Cash" />`,
 };
 export const MNAME = { etisalat: 'اتصالات كاش', orange: 'أورنج كاش' };
-const ST = { pending: ['⏳ بتتراجع', 'wait'], approved: ['✅ اتقبلت', 'ok'], rejected: ['❌ اترفضت', 'bad'] };
+const ST = { pending: ['⏳ بتتراجع', 'wait'], approved: ['✔ اتقبلت', 'ok'], rejected: ['✖ اترفضت', 'bad'] };
 const ERR = { item: 'اختار الدفع لإيه', method: 'اختار طريقة الدفع', amount: 'اكتب المبلغ صح', proof: 'ارفع صورة التحويل', limit: 'عندك ٥ طلبات مستنية بالفعل. استنى المراجعة.' };
 
 export const methodCard = (m, num, pick) => `<label class="pm ${m}">${pick ? `<input type="radio" name="method" value="${m}" />` : ''}${LOGO[m]}<span class="pm__t"><b>${MNAME[m]}</b><span class="mono" dir="ltr">${esc(num || '')}</span></span>${pick ? '' : `<button type="button" class="btn btn--sm" data-copynum="${esc(num)}">نسخ</button>`}</label>`;
@@ -30,7 +31,7 @@ export async function mountStudentPay(pane, ctx) {
     const opts = [...prices.map((p) => ({ l: p.label, v: p.price })), ...courses.map((c) => ({ l: c.title, v: '' })), { l: 'حصة واحدة', v: '' }, { l: 'أخرى', v: '' }];
     const amt = (v) => { const m = String(v || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+(?:\.\d+)?/); return m ? m[0] : ''; };
     const pending = data.list.filter((x) => x.status === 'pending').length;
-    pane.innerHTML = `${data.locked ? '<div class="lockbn">🔒 المحتوى مقفول لحد ما الدفع يتراجع ويتقبل. ادفع وابعت الإيصال هنا وهيتفتح لك.</div>' : data.list.some((x) => x.status === 'approved') ? '<div class="okbn">✅ اشتراكك مفعّل. كل المحتوى مفتوح لك.</div>' : ''}
+    pane.innerHTML = `${data.locked ? '<div class="lockbn">🔒 المحتوى مقفول لحد ما الدفع يتراجع ويتقبل. ادفع وابعت الإيصال هنا وهيتفتح لك.</div>' : data.list.some((x) => x.status === 'approved') ? '<div class="okbn"><span class="okc"><svg viewBox="0 0 24 24" fill="none" stroke="#a6f21b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>اشتراكك مفعّل. كل المحتوى مفتوح لك.</span></div>' : ''}
     <div class="payhead pcard pad"><h3>💳 طرق الدفع</h3><p class="dim">حوّل المبلغ على أحد الرقمين، وبعدين ارفع صورة التحويل تحت. هنراجعها ونفتح لك الكورس.</p>
       <div class="pmgrid">${methodCard('etisalat', pay.etisalat)}${methodCard('orange', pay.orange)}</div></div>
     <div class="pcard pad"><h3>📤 ابعت إيصال التحويل</h3>
@@ -111,11 +112,11 @@ export async function mountAdminPay(pane, tabNow, S) {
     if (d.csv) { const rows = [['التاريخ', 'الاسم', 'الكود', 'العنصر', 'المبلغ', 'الطريقة', 'من رقم', 'الحالة']].concat((S.payList || []).map((x) => { const bk = x.bookings || {}; return [x.created_at.slice(0, 10), bk.full_name, bk.code, x.item, x.amount, x.method, x.from_number, x.status]; })); const csv = '\ufeff' + rows.map((r) => r.map((c) => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'payments.csv'; a.click(); return; }
     if (d.pa) {
       const [id, s] = d.pa.split('|'); let note = '';
-      if (s === 'rejected') { note = prompt('سبب الرفض (هيظهر للطالب):', 'الصورة مش واضحة أو المبلغ ناقص') ; if (note === null) return; }
-      if (s === 'approved' && !confirm('تأكد إنك استلمت الفلوس، وهيتفتح الكورس للطالب.')) return;
+      if (s === 'rejected') { note = (await askPrompt('اكتب سبب الرفض وهيظهر للطالب:', 'الصورة مش واضحة أو المبلغ ناقص', { title: 'رفض طلب الدفع', icon: '❌', ok: 'ارفض الطلب', cancel: 'رجوع', danger: true, rows: 3 })) ; if (note === null) return; }
+      if (s === 'approved' && !(await askConfirm('اتأكد إنك استلمت الفلوس فعلًا. أول ما تقبل، كل كورسات الطالب هتتفتح له.', { title: 'قبول الدفع', icon: '✅', ok: 'أيوه، اقبل الدفع', cancel: 'رجوع', danger: false }))) return;
       const { error } = await sb.from('payments').update({ status: s, admin_note: note, decided_at: s === 'pending' ? null : new Date().toISOString() }).eq('id', id);
-      if (error) toast(error.message, true); else { toast(s === 'approved' ? 'اتقبل وفُتح للطالب ✓' : 'اتحدّث'); S.paypend = null; draw(); }
-    } else if (d.pdel) { if (confirm('تمسح الطلب؟')) { await sb.from('payments').delete().eq('id', d.pdel); draw(); } }
+      if (error) toast(error.message, true); else { toast(s === 'approved' ? 'اتقبل وفُتح للطالب ✓' : s === 'rejected' ? 'الطلب اترفض والسبب ظاهر للطالب' : 'اتحدّث'); S.paypend = null; draw(); }
+    } else if (d.pdel) { if ((await askConfirm('تمسح طلب الدفع ده؟', { title: 'مسح الطلب' }))) { await sb.from('payments').delete().eq('id', d.pdel); draw(); } }
     else if (d.proof) { const { data } = await sb.storage.from('payments').createSignedUrl(d.proof, 600); data && window.open(data.signedUrl, '_blank'); }
   };
   pane.oninput = (e) => { if (e.target.id === 'pq') { qq = e.target.value.trim().toLowerCase(); clearTimeout(pane._t); pane._t = setTimeout(async () => { draw(); }, 250); } };

@@ -1,4 +1,5 @@
 import { esc, toast } from './ui.js';
+import { askConfirm, askPrompt } from './dialog.js';
 import { t, lang } from './i18n.js';
 
 const STAGES = () => [
@@ -244,7 +245,7 @@ export async function mountCode(pane, ctx, pre) {
   }
   $('cs-run').onclick = run; $('cs-check').onclick = check;
   sel.onchange = () => { localStorage.setItem(key(exo && exo.id, lg), editor.get()); lg = sel.value; if (!exo) localStorage.setItem('cb_lang_pick', lg); editor.set(localStorage.getItem(key(exo && exo.id, lg)) ?? starter(), lg); out.hidden = false; tests.innerHTML = ''; layout(); if (langById(lg).engine === 'py') warmPython(); };
-  $('cs-reset').onclick = () => { if (!confirm(t('تمسح كودك وترجع للبداية؟', 'Reset your code to the starting point?'))) return; localStorage.removeItem(key(exo && exo.id, lg)); editor.set(starter()); out.textContent = ''; tests.innerHTML = ''; layout(); };
+  $('cs-reset').onclick = async () => { if (!(await askConfirm(t('تمسح كودك وترجع للبداية؟', 'Reset your code to the starting point?')))) return; localStorage.removeItem(key(exo && exo.id, lg)); editor.set(starter()); out.textContent = ''; tests.innerHTML = ''; layout(); };
   $('cs-copy').onclick = async () => { try { await navigator.clipboard.writeText(editor.get()); toast(t('اتنسخ ✓', 'Copied ✓')); } catch { toast(t('مقدرتش أنسخ', 'Could not copy'), true); } };
   $('cs-dl').onclick = () => { const l = langById(lg); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([editor.get()], { type: 'text/plain' })); a.download = (lg === 'java' ? 'Main' : 'code') + '.' + l.ext; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   pane.querySelector('.cs-exlist').onclick = (e) => { const b = e.target.closest('[data-ex]'); if (!b) return; localStorage.setItem(key(exo && exo.id, lg), editor.get()); editor.destroy(); mountCode(pane, ctx, b.dataset.ex ? { ex: b.dataset.ex } : { lang: lg }); };
