@@ -13,7 +13,8 @@ export function toast(msg, bad) {
   setTimeout(() => t.classList.add('out'), 2400); setTimeout(() => t.remove(), 3000);
 }
 
-export const WM = '<span class="wm"><b>CODE</b><i>BOY</i></span>';
+import { logoSVG } from './logo.js';
+export const WM = `<span class="cbl cbl--nav">${logoSVG(40)}</span>`;
 export const fmtSize = (n) => !n ? '' : n >= 1048576 ? (n / 1048576).toFixed(n >= 104857600 ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 export async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }
 export const bannerHTML = (b) => (b && b.on && b.text) ? `<div class="sbanner"><span>📣</span><b>${esc(b.text)}</b>${b.link && /^https?:\/\//i.test(b.link) ? `<a href="${esc(b.link)}" target="_blank" rel="noopener">اعرف أكتر ←</a>` : ''}</div>` : '';
