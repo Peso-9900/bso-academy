@@ -1,3 +1,4 @@
+import { aboutHTML } from './portfolio.js';
 import { sb } from './supabase.js';
 import { askConfirm, askPrompt } from './dialog.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast, fmtSize, copyText, bannerHTML, downloadParts } from './ui.js';
@@ -201,7 +202,7 @@ function portal(app, d, tok) {
       const openQ = (d.quizzes || []).filter((q) => q.kind === 'manual' ? mState(q) === 'open' : q.best === null || q.best === undefined).length; const pendT = tasks.filter((t) => !t.submitted_at).length;
       const tiles = `<div class="tiles">${[['tasks', IC.tasks, 'تاسكات مستنياك', pendT], ['quiz', IC.quiz, 'كويزات متاحة', openQ], ['code', IC.code, 'محرر الكود', ''], ['forum', IC.forum, 'اسأل في المنتدى', ''], ['pay', IC.pay, me.locked ? 'فعّل اشتراكك' : 'الدفع', me.locked ? '!' : '']].map(([k, i, l, n]) => `<button class="tile" data-go="${k}"><span class="ti">${i}</span><b>${l}</b>${n !== '' ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
       return `${heroHTML}<div id="paybn"></div>${tiles}${installCard()}<div class="pcard pad onboard"><div><b>🚀 جديد في البرمجة؟ ابدأ من هنا</b><p class="dim">مسار خطوة بخطوة من الصفر، مع محرر كود وتمارين بتتصحح لوحدها.</p></div><button class="btn btn--sm" data-go="path">طريقي ←</button> <button class="btn btn--sm" data-go="code">محرر الكود</button></div>${sessionCard()}<h3 class="sec">الإعلانات</h3>${ann}${next ? `<h3 class="sec">تاسكات جاية</h3><ul class="list">${next}</ul>` : ''}
-      <div class="stats3"><div><b class="mono">${doneN}/${mats.length}</b><span>مواد خلصتها</span></div><div><b class="mono">${subN}/${tasks.length}</b><span>تاسكات سلّمتها</span></div><div><b class="mono">${att.length ? Math.round((pres / att.length) * 100) + '%' : '-'}</b><span>حضورك</span></div></div>`;
+      <div class="stats3"><div><b class="mono">${doneN}/${mats.length}</b><span>مواد خلصتها</span></div><div><b class="mono">${subN}/${tasks.length}</b><span>تاسكات سلّمتها</span></div><div><b class="mono">${att.length ? Math.round((pres / att.length) * 100) + '%' : '-'}</b><span>حضورك</span></div></div>${aboutHTML()}`;
     },
     notes: () => lockMsg() + mats.filter((m) => m.kind !== 'video').map(row).join('') || '<p class="empty">لسه مفيش مذكرات.</p>',
     videos: () => lockMsg() + mats.filter((m) => m.kind === 'video').map(row).join('') || '<p class="empty">لسه مفيش فيديوهات.</p>',
