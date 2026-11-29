@@ -223,13 +223,13 @@ function portal(app, d, tok) {
     try { const r = await sb.rpc('student_data', { p_token: tok }); if (r.data && tab === t) mergeD(r.data); } catch { /* keep old data */ }
     if (tab === t) show();
     delete news[t]; paintNews(news, tab);
-    sb.rpc('student_seen_mark', { p_token: tok, p_tab: t });
+    await sb.rpc('student_seen_mark', { p_token: tok, p_tab: t });
   };
   const pollNews = async () => { if (document.hidden) return; const r = await sb.rpc('student_news', { p_token: tok }); if (r.error || !r.data) return; news = r.data; paintNews(news, tab); };
   window.__newsT = setInterval(pollNews, 60000);
   const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); pane.dataset.tab = tab; if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'pay') import('./pay.js').then((m) => m.mountStudentPay(pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } if (tab === 'cert') requestAnimationFrame(() => pane.querySelectorAll('.cprev').forEach((p) => { const x = p.firstElementChild; if (x) x.style.transform = `scale(${p.clientWidth / 1123})`; }));
     if (tab === 'home') sb.rpc('student_payments', { p_token: tok }).then(({ data: pd }) => { const el = pane.querySelector('#paybn'); if (!el || !pd || !pd.list) return; const p = pd.list.filter((x) => x.status === 'pending').length, r = pd.list.filter((x) => x.status === 'rejected').length; el.innerHTML = p ? '<div class="okbn" style="background:#FFE45C;color:#111">⏳ طلب الدفع بتاعك قيد المراجعة. هنفتح لك المحتوى أول ما يتقبل.</div>' : (r && me.locked) ? '<div class="lockbn">❌ آخر طلب دفع اترفض. افتح الدفع وابعت إيصال تاني. <button class="btn btn--sm" data-go="pay">الدفع</button></div>' : ''; }); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
-  show(); paintNews(news, tab); if (news[tab] > 0) { const t0 = tab; delete news[t0]; paintNews(news, tab); sb.rpc('student_seen_mark', { p_token: tok, p_tab: t0 }); }
+  show(); paintNews(news, tab); if (news[tab] > 0) { const t0 = tab; delete news[t0]; paintNews(news, tab); sb.rpc('student_seen_mark', { p_token: tok, p_tab: t0 }).then(() => {}); }
   document.getElementById('tabs').onclick = async (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); if (news[t] > 0) await openSeen(t); else show(); };
 
   pane.addEventListener('click', async (e) => {
