@@ -329,8 +329,8 @@ const V = {
   },
   stu() {
     const t = S.q.trim().toLowerCase();
-    const list = S.rows.filter((r) => (!S.grade || r.grade === S.grade) && (!S.mode || r.mode === S.mode) && (!S.pf || pst(r.id) === S.pf) && (!t || [r.full_name, r.phone, r.guardian_phone, r.code].join(' ').toLowerCase().includes(t)));
     const pst = (id) => { const ps = (S.pys || []).filter((x) => x.booking_id === id); return ps.some((x) => x.status === 'approved') ? 'ok' : ps.some((x) => x.status === 'pending') ? 'wait' : 'none'; };
+    const list = S.rows.filter((r) => (!S.grade || r.grade === S.grade) && (!S.mode || r.mode === S.mode) && (!S.pf || pst(r.id) === S.pf) && (!t || [r.full_name, r.phone, r.guardian_phone, r.code].join(' ').toLowerCase().includes(t)));
     const wa = (p) => { const n = String(p || '').replace(/\D/g, '').replace(/^0/, '20'); return n.length > 8 ? `<a class="wal" href="https://wa.me/${n}" target="_blank" rel="noopener" title="واتساب">💬</a>` : ''; };
     const payB = (id) => { const ps = (S.pys || []).filter((x) => x.booking_id === id); return ps.some((x) => x.status === 'approved') ? '<span class="pill st-approved">مدفوع</span>' : ps.some((x) => x.status === 'pending') ? '<span class="pill st-pending">مستني</span>' : '<span class="dim">-</span>'; };
     const seg = (key, cur, items) => `<div class="seg">${items.map(([v, l]) => `<button data-${key}="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
