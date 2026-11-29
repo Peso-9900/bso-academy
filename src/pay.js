@@ -99,8 +99,8 @@ export async function mountAdminPay(pane, tabNow, S) {
       <div class="pcard pad"><h3>⚙️ إعدادات الدفع</h3><form class="form" id="paycfg" novalidate>
         <label class="field"><span>رقم اتصالات كاش</span><input name="e" dir="ltr" class="mono" value="${esc(pay.etisalat || '')}" /></label>
         <label class="field"><span>رقم أورنج كاش</span><input name="o" dir="ltr" class="mono" value="${esc(pay.orange || '')}" /></label>
-        <label class="chk"><input type="checkbox" name="gate" ${pay.gate ? 'checked' : ''}/> <span>اقفل المحتوى (مذكرات وفيديوهات) على الطالب لحد ما دفعه يتقبل</span></label>
-        <p class="dim">لو القفل مقفول (الوضع الحالي) الطلاب بيشوفوا كل حاجة زي الأول، والدفع بيتسجل بس.</p>
+        <label class="chk"><input type="checkbox" name="gate" ${pay.gate ? 'checked' : ''}/> <span>اقفل المحتوى (مذكرات وفيديوهات) على اللي مدفعش (اللي تعلّمه «مجاني» في صفحة المحتوى بيفضل مفتوح)</span></label>
+        <p class="dim">لو القفل مش متعلّم الطلاب بيشوفوا كل حاجة والدفع بيتسجل بس. لو متعلّم، المحتوى بيتقفل لحد ما الدفع يتقبل، إلا اللي معلّم مجاني.</p>
         <button class="btn btn--sm" type="submit">حفظ</button></form></div></div>
     <div>${pend.length ? `<h3 class="sec">مستنية مراجعة (${pend.length})</h3>${pend.map(card).join('')}` : '<p class="empty">مفيش طلبات دفع مستنية. 🎉</p>'}
     ${list.length > pend.length ? `<h3 class="sec">السجل</h3>${bar}${hist.map(card).join('') || '<p class="empty">مفيش نتايج.</p>'}` : ''}</div></div>`;

@@ -81,10 +81,15 @@ function portal(app, d, tok) {
   </div>`;
   const pane = document.getElementById('pane');
   mountShell(document.getElementById('tabs'), ['home', 'tasks', 'quiz', 'forum'], { home: 'الرئيسية', tasks: 'التاسكات', quiz: 'كويزات', forum: 'المنتدى' });
-  const lockMsg = () => me.locked ? '<div class="lockbn">🔒 المحتوى مقفول لحد ما الدفع يتقبل. <button class="btn btn--sm" data-go="pay">ادفع دلوقتي</button></div>' : '';
+  const lockMsg = () => me.locked ? '<div class="lockbn">🔒 المحتوى مقفول لحد ما الدفع يتقبل (اللي عليه علامة «مجاني» مفتوح ليك). <button class="btn btn--sm" data-go="pay">ادفع دلوقتي</button></div>' : '';
   const row = (m) => {
-    const emb = m.kind === 'video' ? ytEmbed(m.url) : null;
-    return `<article class="item" data-id="${m.id}"><div class="item__h"><b>${esc(m.title)}</b>${m.lesson ? `<span class="sticker mono" dir="ltr">L${m.lesson}</span>` : ''}</div>
+    const lk = me.locked && !m.free;
+    const emb = m.kind === 'video' && !lk ? ytEmbed(m.url) : null;
+    const fr = m.free && me.gate ? '<span class="sticker freebadge">🆓 مجاني</span>' : '';
+    if (lk) return `<article class="item item--lock" data-id="${m.id}"><div class="item__h"><b>${m.kind === 'video' ? '🎬' : '📄'} ${esc(m.title)}</b>${m.lesson ? `<span class="sticker mono" dir="ltr">L${m.lesson}</span>` : ''}<span class="sticker lockbadge">🔒 مقفول</span></div>
+      ${m.description ? `<p class="dim">${esc(m.description)}</p>` : ''}
+      <div class="lockrow"><span>بيتفتح لما الدفع يتقبل</span><button class="btn btn--sm" data-go="pay">ادفع دلوقتي</button></div></article>`;
+    return `<article class="item" data-id="${m.id}"><div class="item__h"><b>${esc(m.title)}</b>${m.lesson ? `<span class="sticker mono" dir="ltr">L${m.lesson}</span>` : ''}${fr}</div>
       ${m.description ? `<p class="dim">${esc(m.description)}</p>` : ''}
       ${emb ? `<div class="vid"><iframe src="${emb}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : (m.parts && m.parts.length) ? `<button class="btn btn--sm" data-parts="${m.id}">⬇ نزّل المذكرة ${m.size_bytes ? '(' + fmtSize(m.size_bytes) + ')' : ''}</button><p class="dim partmsg" id="pm-${m.id}"></p>` : `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(m.url))}">${m.kind === 'note' ? '📄 افتح المذكرة' : '🔗 افتح اللينك'}${m.size_bytes ? ' (' + fmtSize(m.size_bytes) + ')' : ''}</a>`}
       <label class="chk"><input type="checkbox" data-done="${m.id}" ${m.done ? 'checked' : ''}/> <span>خلصت ده</span></label></article>`;

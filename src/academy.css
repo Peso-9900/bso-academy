@@ -371,3 +371,9 @@ nav.bnav .logo .cb-logo{height:40px}
 .cx__top .cbl--cert .cb-logo{height:46px}
 @media(max-width:560px){nav.bnav .logo .cb-logo{height:40px}.footer .cbl--foot .cb-logo{height:46px}}
 @media(max-width:350px){nav.bnav .logo .cb-logo{height:34px}}
+/* free / locked content */
+.freebadge{background:#a3f01c!important;color:#111!important;border:2px solid #111;font-weight:800}
+.lockbadge{background:#ffd9ec!important;color:#111!important;border:2px solid #111;font-weight:800}
+.item--lock{background:repeating-linear-gradient(135deg,#fff,#fff 12px,#fff6fb 12px,#fff6fb 24px)}
+.lockrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:3px dashed #111;border-radius:12px;padding:10px 14px;font-weight:800;margin-top:8px}
+.freebar .btn.on,.rowact .btn.on{background:#a3f01c}
