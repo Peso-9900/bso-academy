@@ -437,3 +437,4 @@ body.dlg-open{overflow:hidden}
 .dlg__ic{font-size:0}
 .btn .eic{width:1.1em;height:1.1em}
 .sticker .eic,.pill .eic{width:1em;height:1em;vertical-align:-.15em}
+@media(max-width:520px){.bnav .navr .btn{font-size:13px !important;padding-inline:8px !important}.bnav .navr .btn .eic{width:1em;height:1em;margin-inline:.05em}.bnav .navr{gap:4px !important}.bnav .logo{transform-origin:right center;transform:scale(.88);margin-inline-end:-6px}}
