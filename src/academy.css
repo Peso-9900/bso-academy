@@ -320,3 +320,14 @@ button,a,.tile,.chip,.pm,[data-t]{touch-action:manipulation;-webkit-tap-highligh
 .plogo--o{width:64px;height:64px;background:#000;border:3px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;object-fit:contain}
 .pm .plogo--e,.payrow .plogo--e{width:56px;height:56px}
 .pm .plogo--o,.payrow .plogo--o{width:56px;height:56px}
+.attn{background:#fff;border:3px solid #111;border-radius:18px;box-shadow:6px 6px 0 #111;padding:14px 16px;margin-bottom:18px}
+.attn h3{margin:0 0 10px}.attn--ok{background:#e2ffb8;font-weight:800}
+.attn__g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.attn__i{display:flex;align-items:center;gap:10px;text-align:start;font:800 15px 'Cairo';background:#ffd9ec;border:3px solid #111;border-radius:14px;padding:10px 12px;cursor:pointer;color:#111;box-shadow:3px 3px 0 #111}
+.attn__i b{margin-inline-start:auto;background:#111;color:#fff;border-radius:99px;padding:2px 12px}
+.attn__i:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.skel{display:grid;gap:12px;padding:6px 0}
+.skel i{display:block;height:74px;border:3px solid #111;border-radius:16px;background:linear-gradient(100deg,#fff 30%,#fff3b0 50%,#fff 70%) 0 0/300% 100%;animation:skl 1.2s linear infinite}
+@keyframes skl{to{background-position:-300% 0}}
+.empty{border:3px dashed #111;border-radius:16px;background:#fffdf3;margin:10px 0}
+@media(prefers-reduced-motion:reduce){.skel i{animation:none}}

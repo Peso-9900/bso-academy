@@ -148,7 +148,7 @@ function portal(app, d, tok) {
         ? `<details class="item qa"><summary><b>❓ ${esc(k.title)}</b></summary><p class="prewrap">${esc(k.body)}</p></details>`
         : `<article class="item"><div class="item__h"><b>💻 ${esc(k.title)}</b>${k.lang ? `<span class="sticker mono" dir="ltr">${esc(k.lang)}</span>` : ''}</div>${k.body ? `<p class="dim">${esc(k.body)}</p>` : ''}<pre class="code" dir="ltr">${esc(k.code)}</pre><button class="btn btn--sm" data-copy="${k.id}">نسخ الكود</button></article>`).join('') || '<p class="empty">مفيش نتايج.</p>');
   };
-  const chatView = () => `<div class="chat"><div class="chat__list" id="chatlist"><p class="empty">جاري التحميل...</p></div>
+  const chatView = () => `<div class="chat"><div class="chat__list" id="chatlist"><div class="skel" aria-label="loading"><i></i><i></i><i></i></div></div>
     ${me.muted ? '<p class="dim">الشات مقفول عليك حاليًا.</p>' : `<form class="chat__in" id="chatform"><input name="m" maxlength="600" placeholder="اسأل أو رُد على زمايلك..." autocomplete="off" /><button class="btn btn--sm" type="submit">ابعت</button></form>`}</div>
     <p class="dim">الشات بتاع مجموعة ${esc(me.grade)} بس. الأسماء الأولى بس بتظهر. خلّي الكلام محترم.</p>`;
   const loadChat = async () => {

@@ -3,7 +3,7 @@ import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
-import { mountShell, unmountShell, tabBtn } from './shell.js';
+import { mountShell, unmountShell, tabBtn, IC } from './shell.js';
 
 
 const MB = 1048576;
@@ -166,7 +166,7 @@ const tag = (g, m) => `${g === 'all' ? 'الكل' : g}${m !== 'all' ? ' · ' + M
 
 async function shell(app) {
   app.innerHTML = `<nav class="bnav"><a class="logo" href="#top">${WM}</a><div class="navr"><button class="btn btn--sm" id="backup">💾 نسخة احتياطية</button><button class="btn btn--sm" id="refresh">⟳</button><button class="btn btn--sm" id="logout">خروج</button></div></nav>
-  <div class="acwrap wide shell"><div class="tabs" id="tabs"></div><div id="pane"><p class="empty">جاري التحميل...</p></div></div>
+  <div class="acwrap wide shell"><div class="tabs" id="tabs"></div><div id="pane"><div class="skel" aria-label="loading"><i></i><i></i><i></i></div></div></div>
   <div class="modal" id="modal" hidden><div class="modal__box"><button class="modal__x" id="mx">×</button><div class="cardstage" id="mstage"></div><div class="success__actions"><button class="btn" id="mdl">⬇ تنزيل الكارت</button></div></div></div>
   <div class="modal" id="rmodal" hidden><div class="modal__box rbox"><button class="modal__x" id="rx">×</button><div class="pcard pad" id="rbody"></div></div></div>`;
   const pane = document.getElementById('pane');
@@ -176,6 +176,7 @@ async function shell(app) {
   const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => tabBtn(k, l, k === S.tab, badge(k))).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'pay') import('./pay.js').then((m) => m.mountAdminPay(pane, () => S.tab, S)); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
   document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (t) { S.tab = t; draw(); } };
+  pane.addEventListener('click', (e) => { const g = e.target.closest('[data-gt]'); if (g) { S.tab = g.dataset.gt; draw(); scrollTo(0, 0); } });
   document.getElementById('refresh').onclick = reload;
   document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); loginView(app); };
   document.getElementById('mx').onclick = () => { document.getElementById('modal').hidden = true; };
@@ -318,7 +319,10 @@ const V = {
     const today = new Date().toDateString();
     const recent = r.slice(0, 6).map((x) => `<li><b class="code mono">${esc(x.code)}</b> ${esc(x.full_name)} <span class="dim">· ${MODE_L[x.mode]}</span></li>`).join('');
     const lastAtt = S.att.filter((x) => x.day === S.day); 
-    return `<div class="kpis">${kpi('إجمالي الطلاب', r.length, 'y')}${kpi('مدفوعات مستنية', (S.pys || []).filter((x) => x.status === 'pending').length, 'p')}${kpi('إيرادات مقبولة (ج)', (S.pys || []).filter((x) => x.status === 'approved').reduce((a, x) => a + Number(x.amount), 0).toLocaleString('en'), 'g')}${kpi('A · أولى', a, 'p')}${kpi('B · تانية', b, 'b')}${kpi('أونلاين', on, 'g')}${kpi('سنتر', r.length - on)}${kpi('حجوزات النهاردة', r.filter((x) => new Date(x.created_at).toDateString() === today).length)}${kpi('تسليمات مستنية تصحيح', pend, pend ? 'p' : '')}${kpi('حضور اليوم المحدد', lastAtt.length)}</div>
+    const pp = (S.pys || []).filter((x) => x.status === 'pending').length; const pq = pendingQuiz(), pt = pendingTask();
+    const todo = [['pay', IC.pay, 'دفعات مستنية مراجعتك', pp], ['quiz', IC.quiz, 'كويزات محتاجة تصحيح', pq], ['task', IC.task, 'تسليمات محتاجة تصحيح', pt]].filter((x) => x[3] > 0);
+    const attn = todo.length ? `<div class="attn"><h3>محتاج انتباهك</h3><div class="attn__g">${todo.map(([k, i, l, n]) => `<button type="button" class="attn__i" data-gt="${k}"><span class="ti">${i}</span><span>${l}</span><b class="mono">${n}</b></button>`).join('')}</div></div>` : '<div class="attn attn--ok"><b>كله تمام ✅</b> مفيش حاجة مستنية مراجعتك دلوقتي.</div>';
+    return `${attn}<div class="kpis">${kpi('إجمالي الطلاب', r.length, 'y')}${kpi('مدفوعات مستنية', (S.pys || []).filter((x) => x.status === 'pending').length, 'p')}${kpi('إيرادات مقبولة (ج)', (S.pys || []).filter((x) => x.status === 'approved').reduce((a, x) => a + Number(x.amount), 0).toLocaleString('en'), 'g')}${kpi('A · أولى', a, 'p')}${kpi('B · تانية', b, 'b')}${kpi('أونلاين', on, 'g')}${kpi('سنتر', r.length - on)}${kpi('حجوزات النهاردة', r.filter((x) => new Date(x.created_at).toDateString() === today).length)}${kpi('تسليمات مستنية تصحيح', pend, pend ? 'p' : '')}${kpi('حضور اليوم المحدد', lastAtt.length)}</div>
     <div class="two2"><div class="pcard pad"><h3>آخر الحجوزات</h3><ul class="list">${recent || '<li class="dim">لسه مفيش.</li>'}</ul></div>
     <div class="pcard pad"><h3>الأكاديمية</h3><ul class="list"><li>${S.mats.filter((m) => m.kind === 'note').length} مذكرة · ${S.mats.filter((m) => m.kind === 'video').length} فيديو</li><li>${S.tasks.length} تاسك · ${S.subs.length} تسليم</li><li>${S.anns.length} إعلان</li></ul><p class="dim">الدفع (فودافون/اتصالات/أورنج كاش): هيتضاف بعدين.</p></div></div>`;
   },

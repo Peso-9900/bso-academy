@@ -23,7 +23,7 @@ async function shrink(file) {
 }
 
 export async function mountStudentPay(pane, ctx) {
-  const { tok, me } = ctx; pane.innerHTML = '<p class="empty">جاري التحميل...</p>';
+  const { tok, me } = ctx; pane.innerHTML = '<div class="skel" aria-label="loading"><i></i><i></i><i></i></div>';
   const draw = async () => {
     const { data } = await sb.rpc('student_payments', { p_token: tok }); if (!data || ctx.tabNow() !== 'pay') return;
     const pay = data.pay || {}; const prices = data.prices || []; const courses = data.courses || [];
@@ -70,7 +70,7 @@ export async function mountStudentPay(pane, ctx) {
 
 export async function mountAdminPay(pane, tabNow, S) {
   let flt = 'all'; let qq = '';
-  pane.innerHTML = '<p class="empty">جاري التحميل...</p>';
+  pane.innerHTML = '<div class="skel" aria-label="loading"><i></i><i></i><i></i></div>';
   const draw = async () => {
     if (tabNow() !== 'pay') return;
     const [{ data: list, error }, { data: st }] = await Promise.all([sb.from('payments').select('*, bookings!payments_booking_id_fkey(full_name,code,phone,grade,mode)').order('created_at', { ascending: false }), sb.from('site_settings').select('value').eq('key', 'pay').maybeSingle()]);
