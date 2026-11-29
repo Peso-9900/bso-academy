@@ -429,5 +429,11 @@ body.dlg-open{overflow:hidden}
 .dlg .dlg__no{background:#fff !important;color:#111 !important}
 .swp{background:#111 !important;color:#ffd60a !important;border-color:#111 !important;text-decoration:none;white-space:nowrap}
 .swp[hidden]{display:none !important}
-@media(max-width:520px){#backup{font-size:0 !important;padding-inline:12px}#backup::before{content:'💾';font-size:18px}.bnav .navr{gap:6px}}
+@media(max-width:520px){#backup{font-size:0 !important;padding-inline:12px}#backup .eic{width:20px;height:20px}.bnav .navr{gap:6px}}
 @media(max-width:520px){.bnav .navr .btn{padding-inline:9px !important}.bnav .navr{gap:5px !important}}
+
+.eic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;display:inline-block;margin-inline:.12em}
+.dlg__ic .eic{width:32px;height:32px;margin:0;vertical-align:middle}
+.dlg__ic{font-size:0}
+.btn .eic{width:1.1em;height:1.1em}
+.sticker .eic,.pill .eic{width:1em;height:1em;vertical-align:-.15em}
