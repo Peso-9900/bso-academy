@@ -369,5 +369,5 @@ nav.bnav .logo .cb-logo{height:40px}
 .footer .cbl--foot .cb-logo{height:52px}
 .ic-brand .cbl .cb-logo{height:46px}
 .cx__top .cbl--cert .cb-logo{height:46px}
-@media(max-width:560px){nav.bnav .logo .cb-logo{height:34px}.footer .cbl--foot .cb-logo{height:46px}}
-@media(max-width:350px){nav.bnav .logo .cb-logo{height:30px}}
+@media(max-width:560px){nav.bnav .logo .cb-logo{height:40px}.footer .cbl--foot .cb-logo{height:46px}}
+@media(max-width:350px){nav.bnav .logo .cb-logo{height:34px}}
