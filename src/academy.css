@@ -423,3 +423,7 @@ body.dlg-open{overflow:hidden}
 .pill.st-rejected{background:#e5173f;color:#fff}
 .pill.st-pending{background:#ffd60a;color:#111}
 .payitem.approved{border-inline-start:8px solid #12b24a}.payitem.rejected{border-inline-start:8px solid #e5173f}.payitem.pending{border-inline-start:8px solid #ffd60a}
+.dlg__b{flex-direction:row !important}
+.dlg .dlg__ok{background:#a6f21b !important;color:#111 !important}
+.dlg.danger .dlg__ok{background:#ff3d8b !important}
+.dlg .dlg__no{background:#fff !important;color:#111 !important}
