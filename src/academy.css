@@ -331,3 +331,4 @@ button,a,.tile,.chip,.pm,[data-t]{touch-action:manipulation;-webkit-tap-highligh
 @keyframes skl{to{background-position:-300% 0}}
 .empty{border:3px dashed #111;border-radius:16px;background:#fffdf3;margin:10px 0}
 @media(prefers-reduced-motion:reduce){.skel i{animation:none}}
+.wal{text-decoration:none;margin-inline-start:4px}

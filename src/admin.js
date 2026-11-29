@@ -82,7 +82,7 @@ function reportText(r, month, note) {
 }
 
 let BRAND = WM + '<small>BY PESO</small>';
-const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', q: '', task: null, day: localDay(), agrade: '', quizzes: [], qa: [], qs: [], mq: null, kb: [], sess: [], certs: [], settings: {}, chat: [], pts: [], cgrade: 'A', rmonth: new Date().toISOString().slice(0, 7), rnote: {} };
+const S = { rows: [], mats: [], tasks: [], subs: [], anns: [], att: [], done: [], tab: 'over', grade: '', mode: '', pf: '', q: '', task: null, day: localDay(), agrade: '', quizzes: [], qa: [], qs: [], mq: null, kb: [], sess: [], certs: [], settings: {}, chat: [], pts: [], cgrade: 'A', rmonth: new Date().toISOString().slice(0, 7), rnote: {} };
 
 export async function renderAdmin(app, brand) {
   if (brand) BRAND = brand;
@@ -191,6 +191,7 @@ async function shell(app) {
     const b = e.target.closest('button,[data-task-open]'); if (!b) return; const d = b.dataset;
     if (d.fg !== undefined) { S.grade = d.fg; draw(); }
     else if (d.fm !== undefined) { S.mode = d.fm; draw(); }
+    else if (d.fp !== undefined) { S.pf = d.fp; draw(); }
     else if (d.card) { const r = S.rows.find((x) => x.id === d.card); document.getElementById('modal').hidden = false; const mc = mountResponsiveCard(document.getElementById('mstage'), { ...r, guardian_phone: r.guardian_phone }, BRAND); document.getElementById('mdl').onclick = () => downloadCard(mc.node(), r.code); }
     else if (d.del) { const r = S.rows.find((x) => x.id === d.del); if (confirm(`حذف ${r.full_name} (${r.code})؟ هيتمسح معاه تسليماته وحضوره. الكود مش هيتعاد.`)) guard(sb.from('bookings').delete().eq('id', r.id), 'اتحذف'); }
     else if (d.delmat) { if (confirm('حذف المحتوى ده؟')) { const m = S.mats.find((x) => x.id === d.delmat); const urls = (m.parts && m.parts.length ? m.parts.map((p) => p.url) : [m.url]).filter((u) => u.includes('/storage/v1/object/public/materials/')); if (urls.length) await sb.storage.from('materials').remove(urls.map((u) => decodeURIComponent(u.split('/materials/')[1]))); guard(sb.from('materials').delete().eq('id', m.id), 'اتحذف'); } }
@@ -328,13 +329,15 @@ const V = {
   },
   stu() {
     const t = S.q.trim().toLowerCase();
-    const list = S.rows.filter((r) => (!S.grade || r.grade === S.grade) && (!S.mode || r.mode === S.mode) && (!t || [r.full_name, r.phone, r.guardian_phone, r.code].join(' ').toLowerCase().includes(t)));
+    const list = S.rows.filter((r) => (!S.grade || r.grade === S.grade) && (!S.mode || r.mode === S.mode) && (!S.pf || pst(r.id) === S.pf) && (!t || [r.full_name, r.phone, r.guardian_phone, r.code].join(' ').toLowerCase().includes(t)));
+    const pst = (id) => { const ps = (S.pys || []).filter((x) => x.booking_id === id); return ps.some((x) => x.status === 'approved') ? 'ok' : ps.some((x) => x.status === 'pending') ? 'wait' : 'none'; };
+    const wa = (p) => { const n = String(p || '').replace(/\D/g, '').replace(/^0/, '20'); return n.length > 8 ? `<a class="wal" href="https://wa.me/${n}" target="_blank" rel="noopener" title="واتساب">💬</a>` : ''; };
     const payB = (id) => { const ps = (S.pys || []).filter((x) => x.booking_id === id); return ps.some((x) => x.status === 'approved') ? '<span class="pill st-approved">مدفوع</span>' : ps.some((x) => x.status === 'pending') ? '<span class="pill st-pending">مستني</span>' : '<span class="dim">-</span>'; };
     const seg = (key, cur, items) => `<div class="seg">${items.map(([v, l]) => `<button data-${key}="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     const prog = (id) => { const dn = S.done.filter((x) => x.booking_id === id).length; const sn = S.subs.filter((x) => x.booking_id === id).length; return `${dn}م · ${sn}ت`; };
-    return `<div class="toolbar"><input id="q" placeholder="ابحث بالاسم أو الرقم أو الكود..." value="${esc(S.q)}" />${seg('fg', S.grade, [['', 'الكل'], ['A', 'A'], ['B', 'B']])}${seg('fm', S.mode, [['', 'الكل'], ['center', 'سنتر'], ['online', 'أونلاين']])}<button class="btn btn--sm" data-csv="1">⬇ CSV</button></div>
+    return `<div class="toolbar"><input id="q" placeholder="ابحث بالاسم أو الرقم أو الكود..." value="${esc(S.q)}" />${seg('fg', S.grade, [['', 'الكل'], ['A', 'A'], ['B', 'B']])}${seg('fm', S.mode, [['', 'الكل'], ['center', 'سنتر'], ['online', 'أونلاين']])}${seg('fp', S.pf, [['', 'كل الدفع'], ['ok', 'مدفوع'], ['wait', 'مستني'], ['none', 'لسه']])}<button class="btn btn--sm" data-csv="1">⬇ CSV</button></div>
     <p class="dim">${list.length} طالب</p>
-    <div class="tablewrap"><table class="tbl"><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>تليفونه</th><th>ولي الأمر</th><th>الدفع</th><th>تقدمه</th><th>آخر دخول</th><th></th></tr></thead><tbody>${list.map((r) => `<tr><td><span class="code mono">${esc(r.code)}</span></td><td>${esc(r.full_name)}</td><td><select data-mode="${r.id}"><option value="center" ${r.mode === 'center' ? 'selected' : ''}>سنتر</option><option value="online" ${r.mode === 'online' ? 'selected' : ''}>أونلاين</option></select></td><td class="mono" dir="ltr">${esc(r.phone)}</td><td class="mono" dir="ltr">${esc(r.guardian_phone)}</td><td>${payB(r.id)}</td><td class="mono">${prog(r.id)}</td><td class="dim">${r.last_login ? fmtD(r.last_login) : '-'}</td><td class="rowact"><button class="btn btn--sm" data-card="${r.id}">كارت</button><button class="btn btn--sm red" data-del="${r.id}">🗑</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">مفيش طلاب.</td></tr>'}</tbody></table></div>`;
+    <div class="tablewrap"><table class="tbl"><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>تليفونه</th><th>ولي الأمر</th><th>الدفع</th><th>تقدمه</th><th>آخر دخول</th><th></th></tr></thead><tbody>${list.map((r) => `<tr><td><span class="code mono">${esc(r.code)}</span></td><td>${esc(r.full_name)}</td><td><select data-mode="${r.id}"><option value="center" ${r.mode === 'center' ? 'selected' : ''}>سنتر</option><option value="online" ${r.mode === 'online' ? 'selected' : ''}>أونلاين</option></select></td><td class="mono" dir="ltr">${esc(r.phone)} ${wa(r.phone)}</td><td class="mono" dir="ltr">${esc(r.guardian_phone)} ${wa(r.guardian_phone)}</td><td>${payB(r.id)}</td><td class="mono">${prog(r.id)}</td><td class="dim">${r.last_login ? fmtD(r.last_login) : '-'}</td><td class="rowact"><button class="btn btn--sm" data-card="${r.id}">كارت</button><button class="btn btn--sm red" data-del="${r.id}">🗑</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">مفيش طلاب.</td></tr>'}</tbody></table></div>`;
   },
   mat() {
     return `<div class="two2"><form class="pcard pad form" id="fmat"><h3>إضافة محتوى</h3>
