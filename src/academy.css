@@ -389,3 +389,4 @@ nav.bnav .logo .cb-logo{height:40px}
 .qbo.right{background:#d9ffa0}.qbo input[type=radio]{width:22px;height:22px;accent-color:#111}
 .qbot{min-width:0;border:2px solid #111;border-radius:8px;padding:8px;font:inherit;font-weight:700;background:#fff}
 .opt{border:3px solid #111;border-radius:12px;margin:6px 0;padding:10px 12px;background:#fff}.opt:has(input:checked){background:#ffe45c}
+.freebar .rowact{display:flex;flex-wrap:wrap;gap:8px}.freebar .btn{white-space:nowrap}
