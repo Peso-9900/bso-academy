@@ -337,7 +337,7 @@ button,a,.tile,.chip,.pm,[data-t]{touch-action:manipulation;-webkit-tap-highligh
 .cx__note{font:600 18px 'Cairo';margin:6px 0 0;color:#555;max-width:640px}
 .cx__foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end}
 .cx__col{display:flex;flex-direction:column;align-items:center;min-width:220px;padding-bottom:10px}.cx__col small{font:700 12px 'Space Mono',monospace;letter-spacing:3px;color:#666}.cx__col b{font:900 24px 'Cairo'}.cx__col u{display:block;width:200px;border-top:3px solid #111;margin-top:6px}
-.cx__seal{margin-bottom:18px;transform:rotate(-6deg);filter:drop-shadow(0 6px 0 rgba(0,0,0,.15))}
+.cx__seal{margin-bottom:2px;transform:rotate(-6deg);filter:drop-shadow(0 6px 0 rgba(0,0,0,.15))}
 .cx__serial{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;background:#111;color:#ffd60a;font:700 12px 'Space Mono',monospace;letter-spacing:4px;padding:9px 56px;direction:ltr}
 .cprev{position:relative;aspect-ratio:1123/794;overflow:hidden;border:3px solid #111;border-radius:12px;margin-bottom:10px;background:#fff}.cprev .cx{position:absolute;top:0;left:0;transform-origin:top left}
 

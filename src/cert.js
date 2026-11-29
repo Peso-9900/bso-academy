@@ -5,7 +5,7 @@ const W = 1123, H = 794; // A4 landscape @ 96dpi
 
 const star = (cx, cy, ro, ri, n) => Array.from({ length: n * 2 }, (_, k) => { const a = (Math.PI * k) / n - Math.PI / 2, r = k % 2 ? ri : ro; return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
 const RING_T = 'CODE BOY ACADEMY ★ CERTIFIED ★ BY PESO ★ ';
-const RING = [...RING_T].map((ch, k) => `<text x="110" y="36" text-anchor="middle" transform="rotate(${((k * 360) / [...RING_T].length).toFixed(2)} 110 110)" font-family="Space Mono, monospace" font-weight="700" font-size="13" fill="#111">${ch}</text>`).join('');
+const RING = [...RING_T].map((ch, k) => `<text x="110" y="43" text-anchor="middle" transform="rotate(${((k * 360) / [...RING_T].length).toFixed(2)} 110 110)" font-family="Space Mono, monospace" font-weight="700" font-size="13" fill="#111">${ch}</text>`).join('');
 const SEAL = `<svg viewBox="0 0 220 260" width="190" height="225" xmlns="http://www.w3.org/2000/svg">
 <defs><radialGradient id="gg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff3a3"/><stop offset=".55" stop-color="#ffd60a"/><stop offset="1" stop-color="#f59e0b"/></radialGradient><path id="cp" d="M110,110 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs>
 <polygon points="70,170 40,250 70,236 92,256 108,176" fill="#ff3d8b" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
