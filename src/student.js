@@ -4,7 +4,7 @@ import { downloadCertPdf, certHTML } from './cert.js';
 import { t } from './i18n.js';
 import { controls, installBtn, installCard } from './pwa.js';
 import { startCountdown, icsOf } from './community.js';
-import { mountShell, unmountShell, tabBtn, IC } from './shell.js';
+import { mountShell, unmountShell, tabBtn, IC, paintNews } from './shell.js';
 let cdTimer = null;
 const KEY = 'peso_student_token';
 const toEn = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -52,7 +52,8 @@ function portal(app, d, tok) {
   const pct = total ? Math.round(((doneN + subN) / total) * 100) : 0;
   const pts = d.points ?? 0, LVSTEP = 50, lv = Math.floor(pts / LVSTEP) + 1, into = pts % LVSTEP, LVN = ['مبتدئ', 'متحمّس', 'مبرمج صغير', 'محترف', 'هكر', 'أسطورة'];
   const att = d.attendance; const pres = att.filter((a) => a.status !== 'absent').length;
-  clearInterval(chatTimer);
+  clearInterval(chatTimer); clearInterval(window.__newsT);
+  let news = { ...(d.news || {}) };
   const tabs = [['home', 'نظرة عامة'], ['path', 'طريقي'], ['code', 'محرر الكود'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['grades', 'درجاتي'], ['lib', 'المكتبة'], ['show', 'معرض المشاريع'], ['forum', 'المنتدى'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي'], ['pay', 'الدفع']];
   let tab = sessionStorage.getItem('peso_tab') || 'home';
   const heroHTML = `
@@ -115,6 +116,7 @@ function portal(app, d, tok) {
       if (z.kind === 'manual') return manualView(z);
       if (quizRes) {
         return `<article class="item"><div class="item__h"><b>${esc(z.title)}</b><span class="sticker ok mono" dir="ltr">${quizRes.score}/${quizRes.total}</span></div>
+        <p class="offc">${quizRes.attempts > 1 ? 'المحاولة دي للتدريب بس · ' : ''}🏅 الدرجة الرسمية (أول محاولة): <b class="mono" dir="ltr">${quizRes.official}/${quizRes.official_total}</b></p>
         <p>${quizRes.score === quizRes.total ? 'ممتاز! كله صح 🎉' : quizRes.score >= quizRes.total / 2 ? 'كويس! راجع الغلط وجرّب تاني.' : 'مفيش مشكلة، راجع الشرح وجرّب تاني.'}</p>
         ${z.questions.map((q, i) => { const r = quizRes.review[i]; const ok = r.picked === r.correct; return `<div class="qrev ${ok ? 'ok' : 'no'}"><b>${i + 1}. ${esc(q.q)}</b>${q.img ? `<img class="qimg" src="${esc(q.img)}" alt="" loading="lazy" />` : ''}<p>${ok ? '✓ إجابتك صح: ' : '✗ إجابتك: ' + (r.picked >= 0 ? esc(q.options[r.picked]) : 'مفيش') + ' · الصح: '}<b>${esc(q.options[r.correct])}</b></p>${r.explain ? `<p class="dim">${esc(r.explain)}</p>` : ''}</div>`; }).join('')}
         <div class="rowact"><button class="btn btn--sm" data-qretry="${z.id}">جرّب تاني</button><button class="btn btn--sm" data-qback="1">رجوع</button></div></article>`;
@@ -127,27 +129,27 @@ function portal(app, d, tok) {
       if (q.kind === 'manual') {
         const st = mState(q);
         const chip = st === 'graded' ? `<span class="sticker ok mono" dir="ltr">${q.my_score}/${q.max_score}</span>` : st === 'locked' ? '<span class="sticker mono" dir="ltr">LOCKED</span>' : st === 'open' ? '<span class="sticker s4 mono" dir="ltr">OPEN</span>' : '<span class="sticker bad mono" dir="ltr">CLOSED</span>';
-        const msg = { locked: '🔒 بيفتح ' + fmtD(q.starts_at) + ' · بيقفل ' + fmtD(q.ends_at), open: (q.my_at ? '✅ اتسلّم · تقدر تعدّل لحد ' : '⏰ مفتوح ودلوقتي · بيقفل ') + fmtD(q.ends_at), graded: '✅ اتصحح', wait: '⏳ اتسلّم · مستني تصحيح المدرس', missed: '⚠️ الميعاد خلص ومسلّمتش' }[st];
-        return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b>${chip}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${q.nq} سؤال · كويز بيصححه المدرس</p><p class="mstate ${st}">${msg}</p>${st === 'locked' ? '' : `<button class="btn btn--sm" data-qopen="${q.id}">${st === 'open' ? (q.my_at ? 'عدّل إجاباتك' : 'ابدأ الكويز') : 'افتح'}</button>`}</article>`;
+        const msg = { locked: '🔒 بيفتح ' + fmtD(q.starts_at) + ' · بيقفل ' + fmtD(q.ends_at), open: '⏰ مفتوح ودلوقتي · بيقفل ' + fmtD(q.ends_at) + ' · التسليم مرة واحدة', graded: '✅ اتصحح', wait: '✅ اتسلّم (مينفعش يتعدّل) · مستني تصحيح المدرس', missed: '⚠️ الميعاد خلص ومسلّمتش' }[st];
+        return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b>${chip}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${q.nq} سؤال · كويز بيصححه المدرس</p><p class="mstate ${st}">${msg}</p>${st === 'locked' ? '' : `<button class="btn btn--sm" data-qopen="${q.id}">${st === 'open' ? 'ابدأ الكويز' : 'افتح'}</button>`}</article>`;
       }
-      return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b>${q.best !== null && q.best !== undefined ? `<span class="sticker ok mono" dir="ltr">${q.best}/${q.total}</span>` : ''}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${(q.questions || []).length} سؤال${q.attempts ? ` · حاولت ${q.attempts} مرة` : ''}</p><button class="btn btn--sm" data-qopen="${q.id}">${q.attempts ? 'حاول تاني' : 'ابدأ الكويز'}</button></article>`;
+      return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b>${q.best !== null && q.best !== undefined ? `<span class="sticker ok mono" dir="ltr">${q.best}/${q.total}</span>` : ''}</div>${q.description ? `<p class="dim">${esc(q.description)}</p>` : ''}<p class="dim">${(q.questions || []).length} سؤال${q.attempts ? ` · 🏅 درجتك الرسمية (أول محاولة) ${q.best}/${q.total}${q.attempts > 1 ? ` · آخر محاولة ${q.last_score}/${q.last_total} (تدريب)` : ''}` : ''}</p><button class="btn btn--sm" data-qopen="${q.id}">${q.attempts ? 'جرّب تاني (تدريب)' : 'ابدأ الكويز'}</button></article>`;
     }).join('') || '<p class="empty">لسه مفيش كويزات.</p>';
   };
   const mState = (q) => {
     const n = Date.now(); const a = q.starts_at ? new Date(q.starts_at).getTime() : 0; const e = q.ends_at ? new Date(q.ends_at).getTime() : Infinity;
-    if (q.my_graded) return 'graded'; if (n < a) return 'locked'; if (n <= e) return 'open'; return q.my_at ? 'wait' : 'missed';
+    if (q.my_graded) return 'graded'; if (q.my_at) return 'wait'; if (n < a) return 'locked'; if (n <= e) return 'open'; return q.my_at ? 'wait' : 'missed';
   };
   const manualView = (z) => {
     const st = mState(z); const ans = z.my_answers || [];
     const back = '<button class="btn btn--sm" type="button" data-qback="1">رجوع</button>';
     if (st === 'open') {
       return `<form class="item qform" data-mform="${z.id}"><div class="item__h"><b>📝 ${esc(z.title)}</b><span class="sticker s4 mono" dir="ltr">${z.nq} Q</span></div>
-        <p class="mstate open">بيقفل ${fmtD(z.ends_at)} · تقدر تعدّل إجاباتك لحد وقتها</p>
+        <p class="mstate open">بيقفل ${fmtD(z.ends_at)} · الإجابات بتتسلّم مرة واحدة ومينفعش تتعدّل بعد التسليم</p>
         ${z.questions.map((q, i) => `<label class="field"><span>${i + 1}. ${esc(q.q)}${q.pts ? ` <small class="dim">(${q.pts} درجة)</small>` : ''}</span><textarea name="a${i}" rows="4" maxlength="4000" placeholder="اكتب إجابتك...">${esc(ans[i] || '')}</textarea></label>`).join('')}
-        <div class="rowact"><button class="btn" type="submit">${z.my_at ? 'حدّث إجاباتك' : 'سلّم الإجابات'}</button>${back}</div></form>`;
+        <div class="rowact"><button class="btn" type="submit">سلّم الإجابات</button>${back}</div></form>`;
     }
     return `<article class="item"><div class="item__h"><b>📝 ${esc(z.title)}</b>${st === 'graded' ? `<span class="sticker ok mono" dir="ltr">${z.my_score}/${z.max_score}</span>` : ''}</div>
-      <p class="mstate ${st}">${{ graded: '✅ اتصحح', wait: '⏳ الميعاد خلص · مستني تصحيح المدرس', missed: '⚠️ الميعاد خلص ومسلّمتش إجابات' }[st]}</p>
+      <p class="mstate ${st}">${{ graded: '✅ اتصحح', wait: '✅ اتسلّم (مينفعش يتعدّل) · مستني تصحيح المدرس', missed: '⚠️ الميعاد خلص ومسلّمتش إجابات' }[st]}</p>
       ${z.my_fb ? `<p class="fb">تعليق المدرس: ${esc(z.my_fb)}</p>` : ''}
       ${(z.questions || []).map((q, i) => `<div class="qrev"><b>${i + 1}. ${esc(q.q)}</b><p class="prewrap">${ans[i] ? esc(ans[i]) : '<span class="dim">مفيش إجابة</span>'}</p></div>`).join('')}
       <div class="rowact">${back}</div></article>`;
@@ -216,10 +218,19 @@ function portal(app, d, tok) {
   };
   const ctx = { tabNow: () => tab, tok, d, me, sb, S: null, goto: (tb, pre) => { codePre = pre || null; tab = tb; sessionStorage.setItem('peso_tab', tb); show(); scrollTo(0, 0); }, bump: (n) => { d.points = (d.points || 0) + (n || 0); const el = document.querySelector('.pts b'); if (el) el.textContent = d.points; } };
   let codePre = null;
+  const mergeD = (f) => { Object.keys(f).forEach((k) => { if (Array.isArray(d[k]) && Array.isArray(f[k])) d[k].splice(0, d[k].length, ...f[k]); else if (k === 'me') Object.assign(d.me, f.me); else d[k] = f[k]; }); };
+  const openSeen = async (t) => {
+    try { const r = await sb.rpc('student_data', { p_token: tok }); if (r.data && tab === t) mergeD(r.data); } catch { /* keep old data */ }
+    if (tab === t) show();
+    delete news[t]; paintNews(news, tab);
+    sb.rpc('student_seen_mark', { p_token: tok, p_tab: t });
+  };
+  const pollNews = async () => { if (document.hidden) return; const r = await sb.rpc('student_news', { p_token: tok }); if (r.error || !r.data) return; news = r.data; paintNews(news, tab); };
+  window.__newsT = setInterval(pollNews, 60000);
   const show = () => { clearInterval(chatTimer); if (pane._cleanup) { pane._cleanup(); pane._cleanup = null; } pane.onclick = null; pane.innerHTML = views[tab] ? views[tab]() : ''; clearInterval(cdTimer); cdTimer = startCountdown(pane, () => setTimeout(() => renderStudent(app), 1500)); pane.dataset.tab = tab; if (tab === 'show' || tab === 'forum') import('./community.js').then((m) => m.mountStudent(tab, pane, ctx)); if (tab === 'pay') import('./pay.js').then((m) => m.mountStudentPay(pane, ctx)); if (tab === 'path') import('./studio.js').then((m) => m.mountPath(pane, ctx)); else if (tab === 'code') { const p = codePre; codePre = null; import('./studio.js').then((m) => m.mountCode(pane, ctx, p)); } if (tab === 'cert') requestAnimationFrame(() => pane.querySelectorAll('.cprev').forEach((p) => { const x = p.firstElementChild; if (x) x.style.transform = `scale(${p.clientWidth / 1123})`; }));
     if (tab === 'home') sb.rpc('student_payments', { p_token: tok }).then(({ data: pd }) => { const el = pane.querySelector('#paybn'); if (!el || !pd || !pd.list) return; const p = pd.list.filter((x) => x.status === 'pending').length, r = pd.list.filter((x) => x.status === 'rejected').length; el.innerHTML = p ? '<div class="okbn" style="background:#FFE45C;color:#111">⏳ طلب الدفع بتاعك قيد المراجعة. هنفتح لك المحتوى أول ما يتقبل.</div>' : (r && me.locked) ? '<div class="lockbn">❌ آخر طلب دفع اترفض. افتح الدفع وابعت إيصال تاني. <button class="btn btn--sm" data-go="pay">الدفع</button></div>' : ''; }); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
-  show();
-  document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); show(); };
+  show(); paintNews(news, tab); if (news[tab] > 0) { const t0 = tab; delete news[t0]; paintNews(news, tab); sb.rpc('student_seen_mark', { p_token: tok, p_tab: t0 }); }
+  document.getElementById('tabs').onclick = async (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); if (news[t] > 0) await openSeen(t); else show(); };
 
   pane.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
@@ -245,17 +256,17 @@ function portal(app, d, tok) {
       if (ans.includes(-1) && !confirm('في أسئلة ماجاوبتهاش. تسلّم كده؟')) return;
       const { data: res, error } = await sb.rpc('student_quiz_submit', { p_token: tok, p_quiz: z.id, p_answers: ans });
       if (error) { toast('حصلت مشكلة', true); return; }
-      quizRes = res; const fresh = await sb.rpc('student_data', { p_token: tok }); if (fresh.data) Object.assign(d, fresh.data);
+      quizRes = res; const fresh = await sb.rpc('student_data', { p_token: tok }); if (fresh.data) mergeD(fresh.data);
       show(); scrollTo(0, 0); return;
     }
     if (f.dataset.mform) {
       e.preventDefault(); e.stopImmediatePropagation(); const z = d.quizzes.find((x) => x.id === f.dataset.mform);
       const ans = z.questions.map((_, i) => f['a' + i].value.trim());
-      if (ans.some((x) => !x) && !confirm('في أسئلة ماجاوبتهاش. تسلّم كده؟')) return;
+      if (!confirm(ans.some((x) => !x) ? 'في أسئلة ماجاوبتهاش، ومش هتقدر تعدّل بعد التسليم. تسلّم كده؟' : 'بعد التسليم مش هتقدر تعدّل الإجابات. تسلّم؟')) return;
       const btn = f.querySelector('[type=submit]'); btn.disabled = true;
       const { error } = await sb.rpc('student_manual_submit', { p_token: tok, p_quiz: z.id, p_answers: ans });
-      if (error) { btn.disabled = false; toast(/closed/.test(error.message) ? 'الميعاد خلص' : /not_started/.test(error.message) ? 'الكويز لسه مفتحش' : /graded/.test(error.message) ? 'اتصحح خلاص' : 'حصلت مشكلة', true); return; }
-      const fresh = await sb.rpc('student_data', { p_token: tok }); if (fresh.data) Object.assign(d, fresh.data);
+      if (error) { btn.disabled = false; toast(/closed/.test(error.message) ? 'الميعاد خلص' : /not_started/.test(error.message) ? 'الكويز لسه مفتحش' : /already_submitted/.test(error.message) ? 'اتسلّم قبل كده ومينفعش يتعدّل' : /graded/.test(error.message) ? 'اتصحح خلاص' : 'حصلت مشكلة', true); return; }
+      const fresh = await sb.rpc('student_data', { p_token: tok }); if (fresh.data) mergeD(fresh.data);
       toast('الإجابات اتسلّمت ✓'); quizOpen = null; show(); scrollTo(0, 0); return;
     }
     if (f.id === 'chatform') {

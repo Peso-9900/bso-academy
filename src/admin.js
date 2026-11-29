@@ -4,7 +4,7 @@ import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } 
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
 import { QB, mountQB, collectQB, resetQB, loadQB } from './qbuilder.js';
-import { mountShell, unmountShell, tabBtn, IC } from './shell.js';
+import { mountShell, unmountShell, tabBtn, IC, paintNews } from './shell.js';
 
 
 const MB = 1048576;
@@ -142,7 +142,8 @@ async function loadAll() {
 const manualEnded = (q) => q.ends_at && new Date(q.ends_at) <= new Date();
 const pendingQuiz = () => S.quizzes.filter((q) => q.kind === 'manual' && manualEnded(q)).reduce((n, q) => n + S.qs.filter((x) => x.quiz_id === q.id && !x.graded_at).length, 0);
 const pendingTask = () => S.subs.filter((x) => x.score === null || x.score === undefined).length;
-const badge = (k) => { const n = k === 'quiz' ? pendingQuiz() : k === 'task' ? pendingTask() : k === 'pay' ? (S.pys || []).filter((x) => x.status === 'pending').length : 0; return n ? ` <em class="bd">${n}</em>` : ''; };
+const badgeN = (k) => k === 'quiz' ? pendingQuiz() : k === 'task' ? pendingTask() : k === 'pay' ? (S.pys || []).filter((x) => x.status === 'pending').length : (S.news && S.news[k]) || 0;
+const badge = (k) => { const n = badgeN(k); return n ? ` <em class="bd">${n}</em>` : ''; };
 const el4 = (r, g, m) => (g === 'all' || r.grade === g) && (m === 'all' || r.mode === m);
 const pctOf = (sc, mx) => (sc === null || sc === undefined || !mx ? null : Math.round((sc / mx) * 100));
 const gradeItems = () => [
@@ -175,8 +176,27 @@ async function shell(app) {
   const err = await loadAll();
   if (err) { if (/JWT|PGRST30/.test(err.message + err.code)) { await sb.auth.signOut(); return loginView(app); } pane.innerHTML = `<p class="empty">error: ${esc(err.message)}</p>`; return; }
   const draw = () => { document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => tabBtn(k, l, k === S.tab, badge(k))).join(''); if (pane._scan) { pane._scan.stop(); pane._scan = null; } pane.innerHTML = V[S.tab](); if (S.tab === 'quiz') { const qb = pane.querySelector('#qbox'); if (qb) mountQB(qb); } if (S.tab === 'pay') import('./pay.js').then((m) => m.mountAdminPay(pane, () => S.tab, S)); if (S.tab === 'proj' || S.tab === 'forum') import('./community.js').then((m) => m.mountAdmin(S.tab, pane, () => S.tab)); if (S.tab === 'scan') pane._scan = mountScan(pane.querySelector('#scanroot'), { S, sb }); };
+  const paintA = () => paintNews(Object.fromEntries(TABS.map(([k]) => [k, badgeN(k)])), null, '#bbar [data-t]');
+  const seenKeys = { stu: ['bookings', 'created_at'], forum: ['forum_posts', 'created_at'], proj: ['projects', 'created_at'] };
+  const loadNews = async () => {
+    try {
+      const r = await sb.from('site_settings').select('value').eq('key', 'admin_seen').maybeSingle(); let sv = r.data && r.data.value;
+      const nowI = new Date().toISOString(); if (!sv) { sv = { stu: nowI, forum: nowI, proj: nowI }; await sb.from('site_settings').upsert({ key: 'admin_seen', value: sv, updated_at: nowI }); }
+      S.seenAt = sv; const nn = {};
+      await Promise.all(Object.entries(seenKeys).map(async ([k, [tb, col]]) => { let q = sb.from(tb).select('id', { count: 'exact', head: true }).gt(col, sv[k] || nowI); if (tb === 'forum_posts') q = q.not('booking_id', 'is', null); const { count } = await q; nn[k] = count || 0; }));
+      S.news = nn;
+    } catch { /* badges are optional */ }
+    const el = document.getElementById('tabs'); if (el) { el.innerHTML = TABS.map(([k, l]) => tabBtn(k, l, k === S.tab, badge(k))).join(''); } paintA();
+  };
+  const markSeen = async (k) => {
+    if (!seenKeys[k] || !S.news || !S.news[k]) return;
+    S.news[k] = 0; S.seenAt = { ...(S.seenAt || {}), [k]: new Date().toISOString() };
+    await sb.from('site_settings').upsert({ key: 'admin_seen', value: S.seenAt, updated_at: new Date().toISOString() });
+  };
+  clearInterval(window.__admNewsT); window.__admNewsT = setInterval(() => { if (!document.hidden && document.getElementById('tabs')) loadNews(); }, 60000);
+  setTimeout(loadNews, 300);
   const reload = async () => { const y = scrollY; const e = await loadAll(); if (e) toast(e.message, true); draw(); scrollTo(0, y); };
-  document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (t) { S.tab = t; draw(); } };
+  document.getElementById('tabs').onclick = (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (t) { S.tab = t; markSeen(t); draw(); paintA(); } };
   pane.addEventListener('click', (e) => { const g = e.target.closest('[data-gt]'); if (g) { S.tab = g.dataset.gt; draw(); scrollTo(0, 0); } });
   document.getElementById('refresh').onclick = reload;
   document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); loginView(app); };
