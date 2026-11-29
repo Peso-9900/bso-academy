@@ -430,3 +430,4 @@ body.dlg-open{overflow:hidden}
 .swp{background:#111 !important;color:#ffd60a !important;border-color:#111 !important;text-decoration:none;white-space:nowrap}
 .swp[hidden]{display:none !important}
 @media(max-width:520px){#backup{font-size:0 !important;padding-inline:12px}#backup::before{content:'💾';font-size:18px}.bnav .navr{gap:6px}}
+@media(max-width:520px){.bnav .navr .btn{padding-inline:9px !important}.bnav .navr{gap:5px !important}}
