@@ -3,11 +3,12 @@ import '@fontsource/space-mono/latin-700.css';
 import './brutal.css';
 import { typeInto } from '../fx.js';
 import { controls, installBtn } from '../pwa.js';
+import { logoSVG } from '../logo.js';
 export default {
-  brand: '<span class="wm"><b>CODE</b><i>BOY</i></span><small>BY PESO</small>',
+  brand: `<span class="cbl cbl--card">${logoSVG(46)}</span>`,
   init() { typeInto('typed', 'console.log("هلا!")', 90); },
   landing: () => `
-  <nav class="bnav"><a class="logo" href="#top"><span class="wm"><b>CODE</b><i>BOY</i></span><small class="by">by PESO</small></a><div class="navr"><a href="#/courses" class="btn btn--sm navcourses">الكورسات</a><a href="#/showcase" class="btn btn--sm navcourses">المشاريع</a>${installBtn("btn btn--sm navinst")}${controls()}<a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm navbook">احجز</a></div></nav>
+  <nav class="bnav"><a class="logo" href="#top" aria-label="Code Boy">${logoSVG(40)}</a><div class="navr"><a href="#/courses" class="btn btn--sm navcourses">الكورسات</a><a href="#/showcase" class="btn btn--sm navcourses">المشاريع</a>${installBtn("btn btn--sm navinst")}${controls()}<a href="#/student" class="btn btn--sm">دخول الطلاب</a><a href="#book" class="btn btn--sm navbook">احجز</a></div></nav>
   <div class="strip mono" dir="ltr"><div><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span><span>★ LEARN TO CODE</span><span>★ BUILD STUFF</span><span>★ BREAK THINGS</span><span>★ SHIP IT</span></div></div>
   <header class="bhero" id="top">
     <div class="bhero__t">
@@ -59,5 +60,5 @@ export default {
       <details><summary>أقدر أشوف مشاريع طلاب قبل ما أحجز؟</summary><p>أكيد، في <a class="ul" href="#/showcase">معرض المشاريع</a>.</p></details>
     </div>
   </section>
-  <footer class="footer mono" dir="ltr"><span><span class="wm"><b>CODE</b><i>BOY</i></span> <small>by PESO</small></span><span><a href="#/showcase" class="ul">SHOWCASE</a> · <a href="#/courses" class="ul">COURSES &amp; PRICES</a> · Built with ♥</span></footer>`,
+  <footer class="footer mono" dir="ltr"><span class="cbl cbl--foot">${logoSVG(52)}</span><span><a href="#/showcase" class="ul">SHOWCASE</a> · <a href="#/courses" class="ul">COURSES &amp; PRICES</a> · Built with ♥</span></footer>`,
 };

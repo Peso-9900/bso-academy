@@ -361,3 +361,13 @@ button,a,.tile,.chip,.pm,[data-t]{touch-action:manipulation;-webkit-tap-highligh
 .lpc i{display:grid;place-items:center;width:58px;height:58px;border:3px solid #111;border-radius:16px;background:#fff;box-shadow:4px 4px 0 #111}
 .lpc:nth-child(3n+1) i{background:#ffd60a}.lpc:nth-child(3n+2) i{background:#a6f21b}.lpc:nth-child(3n) i{background:#ff9ec9}
 .paysec h2{display:flex;align-items:center;gap:10px}.paysec__ic{flex:none}
+/* Code Boy logo (SVG) */
+.cb-logo{display:block;width:auto;max-width:100%;color:#111;direction:ltr}
+.cbl{display:inline-flex;align-items:center;color:#111}
+nav.bnav .logo{display:flex;align-items:center}
+nav.bnav .logo .cb-logo{height:40px}
+.footer .cbl--foot .cb-logo{height:52px}
+.ic-brand .cbl .cb-logo{height:46px}
+.cx__top .cbl--cert .cb-logo{height:46px}
+@media(max-width:560px){nav.bnav .logo .cb-logo{height:34px}.footer .cbl--foot .cb-logo{height:46px}}
+@media(max-width:350px){nav.bnav .logo .cb-logo{height:30px}}

@@ -1,3 +1,4 @@
+import { logoSVG } from './logo.js';
 import { toPng } from 'html-to-image';
 import { esc } from './ui.js';
 
@@ -27,7 +28,7 @@ export function certHTML(c) {
   return `<div class="cx" id="certnode" style="width:${W}px;height:${H}px">
   ${BG}<i class="cx__f1"></i><i class="cx__f2"></i>${CORNER('tl')}${CORNER('tr')}${CORNER('bl')}${CORNER('br')}
   <div class="cx__in">
-    <div class="cx__top"><span class="wm"><b>CODE</b><i>BOY</i></span><em>CERTIFICATE OF ACHIEVEMENT</em></div>
+    <div class="cx__top"><span class="cbl cbl--cert">${logoSVG(46)}</span><em>CERTIFICATE OF ACHIEVEMENT</em></div>
     <h2 class="cx__k">${esc(c.title || 'شهادة إتمام')}</h2>
     <div class="cx__rule"><i></i><b>★</b><i></i></div>
     <p class="cx__s">تشهد أكاديمية كود بوي بأن الطالب / الطالبة</p>
