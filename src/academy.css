@@ -491,3 +491,6 @@ body.dlg-open{overflow:hidden}
 body.vp-lock{overflow:hidden}
 @media (orientation:landscape) and (max-height:500px){.vp.fs .vp__b,.vp.ps .vp__b{min-height:34px;padding:2px 10px;font-size:13px}.vp.fs .vp__bar,.vp.ps .vp__bar{padding:3px}}
 .clsnew>summary{cursor:pointer;font:900 18px Cairo;padding:14px;list-style:none}.clsnew>summary::-webkit-details-marker{display:none}.clsnew[open]>summary{border-bottom:3px solid #111}
+.tatt{display:flex;flex-direction:column;gap:8px;background:#fff7cc;border:3px solid #111;border-radius:12px;padding:10px;margin:8px 0}
+.tatt__n{display:flex;align-items:center;gap:8px;font-weight:900;min-width:0}.tatt__n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.tatt__n small{color:#555;font-weight:700;flex:none}
+.tatt__b{display:flex;gap:8px;flex-wrap:wrap}.tatt__b .btn{flex:1 1 120px;min-height:44px}

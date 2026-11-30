@@ -1,6 +1,7 @@
 import { aboutHTML } from './portfolio.js';
 import { sb } from './supabase.js';
 import { askConfirm, askPrompt } from './dialog.js';
+const ATT = {};
 import { playerHTML } from './vplayer.js';
 import { pushCard, bindPush, resync } from './push.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast, fmtSize, copyText, bannerHTML, downloadParts } from './ui.js';
@@ -21,6 +22,7 @@ export async function renderStudent(app) {
   const tok = localStorage.getItem(KEY);
   if (!tok) return loginView(app);
   const { data, error } = await sb.rpc('student_data', { p_token: tok });
+  if (data) { try { const r = await sb.rpc('student_task_files', { p_token: tok }); (r.data || []).forEach((x) => { ATT[x.task_id] = x; }); } catch { /* attachments are optional */ } }
   if (error) { localStorage.removeItem(KEY); return loginView(app); }
   portal(app, data, tok);
 }
@@ -220,7 +222,7 @@ function portal(app, d, tok) {
       const graded = t.score !== null && t.score !== undefined;
       const wasLate = t.submitted_at && t.due_at && new Date(t.submitted_at) > new Date(t.due_at);
       return `<article class="item" data-task="${t.id}"><div class="item__h"><b>${esc(t.title)}</b>${graded ? `<span class="sticker ok mono" dir="ltr">${t.score}/${t.max_score}</span>` : t.submitted_at ? '<span class="sticker mono" dir="ltr">SENT</span>' : late ? '<span class="sticker bad mono" dir="ltr">LATE</span>' : ''}</div>
-      <p>${esc(t.description)}</p>${t.due_at ? `<p class="dim">آخر ميعاد: ${fmtD(t.due_at)}</p>` : ''}
+      <p>${esc(t.description)}</p>${ATT[t.id] ? `<div class="tatt" data-noic><div class="tatt__n"><svg class="eic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5"/></svg><span dir="auto">${esc(ATT[t.id].att_name || 'ورقة التاسك')}</span><small>${fmtSize(ATT[t.id].att_size)}</small></div><div class="tatt__b"><button type="button" class="btn btn--sm" data-attopen="${t.id}">افتح الورقة</button><button type="button" class="btn btn--sm" data-attdl="${t.id}">تنزيل</button></div></div>` : ''}${t.due_at ? `<p class="dim">آخر ميعاد: ${fmtD(t.due_at)}</p>` : ''}
       ${t.submitted_at ? `<div class="subst"><span class="pill ${t.viewed_at ? 'seen' : ''}">${t.viewed_at ? '👁 المدرس شاف تسليمك · ' + fmtD(t.viewed_at) : '⏳ اتسلّم · المدرس لسه ماشافهوش'}</span>${wasLate ? '<span class="pill late">اتسلّم متأخر</span>' : ''}${t.file_name ? `<span class="pill file" dir="auto">📎 ${esc(t.file_name)} · ${fmtSize(t.file_size)}</span>` : ''}</div>` : ''}
       ${t.feedback ? `<p class="fb">تعليق المدرس: ${esc(t.feedback)}</p>` : ''}
       ${graded ? `<p class="dim">اتصحح، التسليم مقفول.</p>` : `<form class="tform"><textarea name="answer" rows="3" placeholder="اكتب حلّك هنا (اختياري لو هترفع ملف)...">${esc(t.answer || '')}</textarea><input name="link" dir="ltr" class="mono" placeholder="لينك الحل (اختياري)" value="${esc(t.link || '')}" /><label class="filepick"><span>📎 ${t.file_name ? 'غيّر الملف' : 'ارفع ملف'} (أي نوع: PDF, HTML, صورة, ZIP...) · لحد 20MB</span><input type="file" name="file" /></label><button class="btn btn--sm" type="submit">${t.submitted_at ? 'حدّث التسليم' : 'سلّم'}</button></form>`}
@@ -297,6 +299,17 @@ function portal(app, d, tok) {
     const { error } = await sb.rpc('student_done', { p_token: tok, p_material: id, p_done: e.target.checked });
     if (error) { toast('حصلت مشكلة', true); e.target.checked = !e.target.checked; } else { const m = mats.find((x) => x.id === id); m.done = e.target.checked; renderStudent(app); }
   });
+  pane.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-attopen],[data-attdl]'); if (!b) return;
+    const dl = b.dataset.attdl !== undefined; const id = b.dataset.attopen || b.dataset.attdl; const w = dl ? null : window.open('', '_blank'); b.disabled = true;
+    try {
+      const { data: r, error } = await sb.functions.invoke('task-file', { body: { token: tok, task_id: id, dl } });
+      if (error || !r || !r.url) { w && w.close(); toast('مقدرتش أفتح الورقة، جرّب تاني', true); }
+      else if (dl) { const a = document.createElement('a'); a.href = r.url; document.body.appendChild(a); a.click(); a.remove(); }
+      else if (w) w.location = r.url; else location.href = r.url;
+    } catch { w && w.close(); toast('مقدرتش أفتح الورقة، جرّب تاني', true); }
+    b.disabled = false;
+  });
   pane.addEventListener('submit', async (e) => {
     const f = e.target; if (!f.classList.contains('tform')) return;
     e.preventDefault(); const id = f.closest('[data-task]').dataset.task; const btn = f.querySelector('[type=submit]');
@@ -307,7 +320,7 @@ function portal(app, d, tok) {
     if (file) {
       btn.textContent = 'بيرفع الملف...';
       path = `${me.bid}/${id}/${Date.now()}-${file.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-100) || 'file'}`;
-      const up = await sb.storage.from('submissions').upload(path, file, { contentType: 'application/octet-stream' });
+      const up = await sb.storage.from('submissions').upload(path, file, { contentType: /^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(file.type) ? file.type : 'application/octet-stream' });
       if (up.error) { btn.disabled = false; btn.textContent = label; toast('رفع الملف فشل. جرّب تاني.', true); return; }
     }
     const { error } = await sb.rpc('student_submit2', { p_token: tok, p_task: id, p_answer: f.answer.value, p_link: f.link.value.trim(), p_file_path: path, p_file_name: file ? file.name.slice(0, 200) : null, p_file_size: file ? file.size : null });
