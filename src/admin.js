@@ -2,6 +2,7 @@ import { sb } from './supabase.js';
 import { askConfirm, askPrompt } from './dialog.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
+import { openQuizWA } from './waquiz.js';
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
 import { QB, mountQB, collectQB, resetQB, loadQB } from './qbuilder.js';
@@ -206,6 +207,7 @@ async function shell(app) {
   document.getElementById('rx').onclick = () => { document.getElementById('rmodal').hidden = true; };
   document.getElementById('rmodal').onclick = (e) => { if (e.target.id === 'rmodal') e.currentTarget.hidden = true; };
   document.getElementById('modal').onclick = (e) => { if (e.target.id === 'modal') e.currentTarget.hidden = true; };
+  const pubQ = async (p, ok) => { const r = await guard(p, ok); if (r && S.quizzes[0]) openQuizWA(S.quizzes[0], S.rows); return r; };
   const guard = async (p, ok) => { const { error } = await p; if (error) { toast(error.message, true); return false; } if (ok) toast(ok); await reload(); return true; };
 
   pane.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; const pos = e.target.selectionStart; draw(); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); } });
@@ -242,6 +244,7 @@ async function shell(app) {
     }
     else if (d.editquiz) { const q = S.quizzes.find((x) => x.id === d.editquiz); const n = S.qa.filter((a) => a.quiz_id === q.id).length; if (n && !(await askConfirm(`${n} طالب حلّوا الكويز ده. لو غيّرت الأسئلة، درجاتهم القديمة هتفضل زي ما هي. تكمّل؟`, { title: 'الكويز اتحل قبل كده', icon: '⚠️', ok: 'كمّل التعديل', danger: false }))) return; loadQB(q); draw(); const f = pane.querySelector('#fquiz'); f.title.value = q.title; f.desc.value = q.description || ''; f.lesson.value = q.lesson || ''; f.max.value = q.max_score || 20; f.grp.value = q.grp; f.mode.value = q.mode; f.kind.disabled = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (d.qcancel) { resetQB(); draw(); }
+    else if (d.qwa) { const q = S.quizzes.find((x) => x.id === d.qwa); if (q) openQuizWA(q, S.rows); }
     else if (d.delquiz) { if ((await askConfirm('حذف الكويز ونتايجه؟'))) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
     else if (d.delex) { if ((await askConfirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟'))) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
     else if (d.delkb) guard(sb.from('kb_items').delete().eq('id', d.delkb), 'اتحذف');
@@ -293,12 +296,12 @@ async function shell(app) {
         const qs = parseManual(f.qtext.value); if (!qs.length) return toast('اكتب سؤال واحد على الأقل', true);
         if (!f.starts.value || !f.ends.value) return toast('حدد وقت البداية والنهاية', true);
         const st = new Date(f.starts.value), en = new Date(f.ends.value); if (en <= st) return toast('النهاية لازم تبقى بعد البداية', true);
-        await guard(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, kind: 'manual', starts_at: st.toISOString(), ends_at: en.toISOString(), max_score: +f.max.value || qs.reduce((a, x) => a + x.pts, 0) }), `اتنشر ✓ (${qs.length} سؤال)`);
+        await pubQ(sb.from('quizzes').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, kind: 'manual', starts_at: st.toISOString(), ends_at: en.toISOString(), max_score: +f.max.value || qs.reduce((a, x) => a + x.pts, 0) }), `اتنشر ✓ (${qs.length} سؤال)`);
       } else if (f.id === 'fquiz') {
         const { qs, err } = collectQB(); if (err) return toast(err, true);
         const row = { title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, lesson: +f.lesson.value || 0, questions: qs, max_score: +f.max.value > 0 ? +f.max.value : 20 };
         const wasEdit = QB.editId;
-        const ok = wasEdit ? await guard(sb.from('quizzes').update(row).eq('id', wasEdit), `اتحفظ ✓ (${qs.length} سؤال)`) : await guard(sb.from('quizzes').insert(row), `اتنشر ✓ (${qs.length} سؤال)`);
+        const ok = wasEdit ? await guard(sb.from('quizzes').update(row).eq('id', wasEdit), `اتحفظ ✓ (${qs.length} سؤال)`) : await pubQ(sb.from('quizzes').insert(row), `اتنشر ✓ (${qs.length} سؤال)`);
         if (ok) { resetQB(); draw(); }
       } else if (f.id === 'fex') {
         const { tests, errs } = parseTests(f.tests.value); if (errs.length) return toast(errs[0], true); if (!tests.length) return toast('اكتب اختبار واحد على الأقل', true);
@@ -450,8 +453,8 @@ Object.assign(V, {
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
     <button class="btn btn--block" type="submit">${QB.editId ? 'حفظ التعديل' : 'نشر الكويز'}</button>${QB.editId ? '<button class="btn btn--block" type="button" data-qcancel="1">إلغاء التعديل</button>' : ''}</form>
     <div>${S.quizzes.map((q) => {
-    if (q.kind === 'manual') { const subs = S.qs.filter((x) => x.quiz_id === q.id); const un = subs.filter((x) => !x.graded_at).length; return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${q.max_score} درجة · ${stt(q)}</p><p class="dim">${fmtD(q.starts_at)} ← ${fmtD(q.ends_at)} · ${subs.length} سلّم${manualEnded(q) && un ? ` · ${un} مستني تصحيح` : ''}</p><div class="rowact"><button class="btn btn--sm" data-mq="${q.id}">${S.mq === q.id ? 'اقفل' : 'الإجابات والتصحيح'}</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>${S.mq === q.id ? detail(q) : ''}`; }
-    const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · الدرجة النهائية ${q.max_score || 20} · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm" data-editquiz="${q.id}">✏️ تعديل الأسئلة</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
+    if (q.kind === 'manual') { const subs = S.qs.filter((x) => x.quiz_id === q.id); const un = subs.filter((x) => !x.graded_at).length; return `<article class="item"><div class="item__h"><b>📝 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · ${q.max_score} درجة · ${stt(q)}</p><p class="dim">${fmtD(q.starts_at)} ← ${fmtD(q.ends_at)} · ${subs.length} سلّم${manualEnded(q) && un ? ` · ${un} مستني تصحيح` : ''}</p><div class="rowact"><button class="btn btn--sm" data-mq="${q.id}">${S.mq === q.id ? 'اقفل' : 'الإجابات والتصحيح'}</button><button class="btn btn--sm" data-qwa="${q.id}">📲 واتساب</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>${S.mq === q.id ? detail(q) : ''}`; }
+    const at = S.qa.filter((a) => a.quiz_id === q.id); const avg = at.length ? Math.round(at.reduce((a, x) => a + (x.score / x.total) * 100, 0) / at.length) : null; return `<article class="item"><div class="item__h"><b>🧠 ${esc(q.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(q.grp, q.mode))}</span></div><p class="dim">${q.questions.length} سؤال · الدرجة النهائية ${q.max_score || 20} · ${at.length} طالب حلّه${avg !== null ? ` · متوسط ${avg}%` : ''}</p><div class="rowact"><button class="btn btn--sm" data-editquiz="${q.id}">✏️ تعديل الأسئلة</button><button class="btn btn--sm" data-qwa="${q.id}">📲 واتساب</button><button class="btn btn--sm red" data-delquiz="${q.id}">🗑</button></div></article>`; }).join('') || '<p class="empty">لسه مفيش كويزات.</p>'}</div></div>`;
   },
   grades() {
     const its = gradeItems(); const rows = S.rows.filter((r) => !S.agrade || r.grade === S.agrade).sort((a, b) => a.grade.localeCompare(b.grade) || a.seq - b.seq);
