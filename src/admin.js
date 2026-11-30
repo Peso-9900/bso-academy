@@ -2,7 +2,7 @@ import { sb } from './supabase.js';
 import { askConfirm, askPrompt } from './dialog.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
-import { openQuizWA } from './waquiz.js';
+import { openQuizWA, openTaskWA } from './waquiz.js';
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
 import { QB, mountQB, collectQB, resetQB, loadQB } from './qbuilder.js';
@@ -207,6 +207,7 @@ async function shell(app) {
   document.getElementById('rx').onclick = () => { document.getElementById('rmodal').hidden = true; };
   document.getElementById('rmodal').onclick = (e) => { if (e.target.id === 'rmodal') e.currentTarget.hidden = true; };
   document.getElementById('modal').onclick = (e) => { if (e.target.id === 'modal') e.currentTarget.hidden = true; };
+  const pubT = async (p, ok) => { const r = await guard(p, ok); if (r && S.tasks[0]) openTaskWA(S.tasks[0], S.rows); return r; };
   const pubQ = async (p, ok) => { const r = await guard(p, ok); if (r && S.quizzes[0]) openQuizWA(S.quizzes[0], S.rows); return r; };
   const guard = async (p, ok) => { const { error } = await p; if (error) { toast(error.message, true); return false; } if (ok) toast(ok); await reload(); return true; };
 
@@ -244,6 +245,7 @@ async function shell(app) {
     }
     else if (d.editquiz) { const q = S.quizzes.find((x) => x.id === d.editquiz); const n = S.qa.filter((a) => a.quiz_id === q.id).length; if (n && !(await askConfirm(`${n} طالب حلّوا الكويز ده. لو غيّرت الأسئلة، درجاتهم القديمة هتفضل زي ما هي. تكمّل؟`, { title: 'الكويز اتحل قبل كده', icon: '⚠️', ok: 'كمّل التعديل', danger: false }))) return; loadQB(q); draw(); const f = pane.querySelector('#fquiz'); f.title.value = q.title; f.desc.value = q.description || ''; f.lesson.value = q.lesson || ''; f.max.value = q.max_score || 20; f.grp.value = q.grp; f.mode.value = q.mode; f.kind.disabled = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (d.qcancel) { resetQB(); draw(); }
+    else if (d.twa) { const t = S.tasks.find((x) => x.id === d.twa); if (t) openTaskWA(t, S.rows); }
     else if (d.qwa) { const q = S.quizzes.find((x) => x.id === d.qwa); if (q) openQuizWA(q, S.rows); }
     else if (d.delquiz) { if ((await askConfirm('حذف الكويز ونتايجه؟'))) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
     else if (d.delex) { if ((await askConfirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟'))) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
@@ -291,7 +293,7 @@ async function shell(app) {
         if (kind === 'video' && !ytEmbed(url)) return toast('حط لينك يوتيوب صحيح', true);
         await guard(sb.from('materials').insert({ kind, title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, url, lesson: +f.lesson.value || 0, parts, size_bytes: size, filename, free: !!f.free.checked }), 'اتضاف ✓');
       } else if (f.id === 'ftask') {
-        await guard(sb.from('tasks').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, max_score: +f.max.value || 10, due_at: f.due.value ? new Date(f.due.value).toISOString() : null }), 'اتضاف ✓');
+        await pubT(sb.from('tasks').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, max_score: +f.max.value || 10, due_at: f.due.value ? new Date(f.due.value).toISOString() : null }), 'اتضاف ✓');
       } else if (f.id === 'fquiz' && f.kind.value === 'manual') {
         const qs = parseManual(f.qtext.value); if (!qs.length) return toast('اكتب سؤال واحد على الأقل', true);
         if (!f.starts.value || !f.ends.value) return toast('حدد وقت البداية والنهاية', true);
@@ -395,7 +397,7 @@ const V = {
     return `<div class="two2"><form class="pcard pad form" id="ftask"><h3>تاسك جديد</h3><label class="field"><span>العنوان</span><input name="title" required /></label><label class="field"><span>الوصف</span><textarea name="desc" rows="3"></textarea></label>
     <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
     <div class="two"><label class="field"><span>آخر ميعاد</span><input name="due" type="datetime-local" dir="ltr" class="mono" /></label><label class="field"><span>الدرجة الكبرى</span><input name="max" type="number" value="10" min="1" dir="ltr" class="mono" /></label></div><button class="btn btn--block" type="submit">نشر التاسك</button></form>
-    <div>${S.tasks.map((t) => { const n = S.subs.filter((s) => s.task_id === t.id); const pend = n.filter((s) => s.score === null).length; return `<article class="item"><div class="item__h"><b>${esc(t.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(t.grp, t.mode))}</span></div><p class="dim">${t.due_at ? 'آخر ميعاد ' + fmtD(t.due_at) + ' · ' : ''}${n.length} تسليم${pend ? ` · ${pend} مستني تصحيح` : ''}</p><div class="rowact"><button class="btn btn--sm" data-open="${t.id}">${S.task === t.id ? 'اقفل' : 'التسليمات'}</button><button class="btn btn--sm red" data-deltask="${t.id}">🗑</button></div></article>${S.task === t.id ? detail(t) : ''}`; }).join('') || '<p class="empty">لسه مفيش تاسكات.</p>'}</div></div>`;
+    <div>${S.tasks.map((t) => { const n = S.subs.filter((s) => s.task_id === t.id); const pend = n.filter((s) => s.score === null).length; return `<article class="item"><div class="item__h"><b>${esc(t.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(t.grp, t.mode))}</span></div><p class="dim">${t.due_at ? 'آخر ميعاد ' + fmtD(t.due_at) + ' · ' : ''}${n.length} تسليم${pend ? ` · ${pend} مستني تصحيح` : ''}</p><div class="rowact"><button class="btn btn--sm" data-open="${t.id}">${S.task === t.id ? 'اقفل' : 'التسليمات'}</button><button class="btn btn--sm" data-twa="${t.id}">📲 واتساب</button><button class="btn btn--sm red" data-deltask="${t.id}">🗑</button></div></article>${S.task === t.id ? detail(t) : ''}`; }).join('') || '<p class="empty">لسه مفيش تاسكات.</p>'}</div></div>`;
   },
   ann() {
     return `<div class="two2"><form class="pcard pad form" id="fann"><h3>إعلان جديد</h3><label class="field"><span>العنوان</span><input name="title" required /></label><label class="field"><span>النص</span><textarea name="body" rows="4"></textarea></label>

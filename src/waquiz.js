@@ -18,14 +18,25 @@ export function quizMsg(q, who) {
   L.push('', 'ادخل بوابة الطلاب بكودك:', SITE, '', 'بالتوفيق يا بطل 💪', '— Mr. Peso · Code Boy');
   return L.join('\n');
 }
-export function openQuizWA(q, rows) {
+export function taskMsg(t, who) {
+  const L = [];
+  L.push(who ? `أهلاً ${who} 👋` : 'أهلاً يا أبطال 👋');
+  L.push('', '📌 *تاسك جديد على كود بوي*', `📝 ${t.title}`);
+  if (t.description) L.push(`📄 ${String(t.description).slice(0, 160)}`);
+  L.push(`🎯 الدرجة النهائية: ${t.max_score || 10}`);
+  if (t.due_at) L.push(`⏰ آخر ميعاد للتسليم: ${fmtD(t.due_at)}`);
+  L.push('⚠️ سلّمه من البوابة قبل الميعاد (تقدر تعدّل تسليمك لحد ما يتصحح)', '', 'ادخل بوابة الطلاب بكودك:', SITE, '', 'بالتوفيق يا بطل 💪', '— Mr. Peso · Code Boy');
+  return L.join('\n');
+}
+export const openTaskWA = (t, rows) => openQuizWA(t, rows, taskMsg, 'التاسك');
+export function openQuizWA(q, rows, mf = quizMsg, what = 'الكويز') {
   const tg = rows.filter((r) => (q.grp === 'all' || r.grade === q.grp) && (q.mode === 'all' || r.mode === q.mode));
   const first = (n) => String(n || '').trim().split(/\s+/)[0] || '';
-  const grpMsg = quizMsg(q, '');
-  const list = tg.map((r) => { const s = num(r.phone), g = num(r.guardian_phone); const m1 = quizMsg(q, first(r.full_name)); const m2 = quizMsg(q, 'ولي أمر ' + first(r.full_name)).replace('على كود بوي', 'على كود بوي لابنك');
+  const grpMsg = mf(q, '');
+  const list = tg.map((r) => { const s = num(r.phone), g = num(r.guardian_phone); const m1 = mf(q, first(r.full_name)); const m2 = mf(q, 'ولي أمر ' + first(r.full_name)).replace('على كود بوي', 'على كود بوي لابنك');
     return `<div class="waq__r"><b>${esc(r.full_name)} <span class="code mono">${esc(r.code)}</span></b><span class="waq__lk">${s ? `<a class="btn btn--sm" target="_blank" rel="noopener" href="https://wa.me/${s}?text=${encodeURIComponent(m1)}">${WAI}<span>الطالب</span></a>` : '<i class="dim">مفيش رقم</i>'}${g ? `<a class="btn btn--sm" target="_blank" rel="noopener" href="https://wa.me/${g}?text=${encodeURIComponent(m2)}">${WAI}<span>ولي الأمر</span></a>` : ''}</span></div>`; }).join('') || '<p class="empty">مفيش طلاب في المجموعة دي لسه.</p>';
   const w = document.createElement('div'); w.className = 'dlgbg'; w.setAttribute('data-notr', '');
-  w.innerHTML = `<div class="dlg waq" role="dialog" aria-modal="true"><h3 class="dlg__t">${WAI} ابعت الكويز على واتساب</h3><p class="dlg__m dim">${esc(q.title)} · ${tg.length} طالب. بتتفتح محادثة واتساب بتاعتك برسالة جاهزة وإنت اللي بتدوس إرسال.</p>
+  w.innerHTML = `<div class="dlg waq" role="dialog" aria-modal="true"><h3 class="dlg__t">${WAI} ابعت ${what} على واتساب</h3><p class="dlg__m dim">${esc(q.title)} · ${tg.length} طالب. بتتفتح محادثة واتساب بتاعتك برسالة جاهزة وإنت اللي بتدوس إرسال.</p>
   <textarea class="dlg__in" id="waq-t" rows="9" data-noic readonly>${esc(grpMsg)}</textarea>
   <div class="dlg__b"><button class="btn" type="button" id="waq-c">${CPI}<span>نسخ للجروب</span></button><button class="btn btn--sm" type="button" data-no="1">قفل</button></div>
   <div class="waq__l">${list}</div></div>`;
