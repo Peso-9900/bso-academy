@@ -350,7 +350,7 @@ const V = {
     const pp = (S.pys || []).filter((x) => x.status === 'pending').length; const pq = pendingQuiz(), pt = pendingTask();
     const todo = [['pay', IC.pay, 'دفعات مستنية مراجعتك', pp], ['quiz', IC.quiz, 'كويزات محتاجة تصحيح', pq], ['task', IC.task, 'تسليمات محتاجة تصحيح', pt]].filter((x) => x[3] > 0);
     const attn = todo.length ? `<div class="attn"><h3>محتاج انتباهك</h3><div class="attn__g">${todo.map(([k, i, l, n]) => `<button type="button" class="attn__i" data-gt="${k}"><span class="ti">${i}</span><span>${l}</span><b class="mono">${n}</b></button>`).join('')}</div></div>` : '<div class="attn attn--ok"><b>كله تمام ✅</b> مفيش حاجة مستنية مراجعتك دلوقتي.</div>';
-    return `${attn}<div class="kpis">${kpi('إجمالي الطلاب', r.length, 'y')}${kpi('مدفوعات مستنية', (S.pys || []).filter((x) => x.status === 'pending').length, 'p')}${kpi('إيرادات مقبولة (ج)', (S.pys || []).filter((x) => x.status === 'approved').reduce((a, x) => a + Number(x.amount), 0).toLocaleString('en'), 'g')}${kpi('A · أولى', a, 'p')}${kpi('B · تانية', b, 'b')}${kpi('أونلاين', on, 'g')}${kpi('سنتر', r.length - on)}${kpi('حجوزات النهاردة', r.filter((x) => new Date(x.created_at).toDateString() === today).length)}${kpi('تسليمات مستنية تصحيح', pend, pend ? 'p' : '')}${kpi('حضور اليوم المحدد', lastAtt.length)}</div>
+    return `${attn}<div class="kpis">${kpi('إجمالي الطلاب', r.length, 'y')}${kpi('مدفوعات مستنية', (S.pys || []).filter((x) => x.status === 'pending').length, 'p')}${kpi('إيرادات مقبولة (ج)', (S.pys || []).filter((x) => x.status === 'approved').reduce((a, x) => a + Number(x.amount), 0).toLocaleString('en'), 'g')}${kpi('A · أولى', a, 'p')}${kpi('B · تانية', b, 'b')}${kpi('أونلاين', on, 'g')}${kpi('سنتر', r.length - on)}${kpi('حجوزات النهاردة', r.filter((x) => new Date(x.created_at).toDateString() === today).length)}${kpi('تسليمات مستنية تصحيح', pend, pend ? 'p' : '')}${kpi('حضور اليوم المحدد', lastAtt.length)}</div><p class="dim bkinfo" id="bkinfo" data-noic></p>
     <div class="two2"><div class="pcard pad"><h3>آخر الحجوزات</h3><ul class="list">${recent || '<li class="dim">لسه مفيش.</li>'}</ul></div>
     <div class="pcard pad"><h3>الأكاديمية</h3><ul class="list"><li>${S.mats.filter((m) => m.kind === 'note').length} مذكرة · ${S.mats.filter((m) => m.kind === 'video').length} فيديو</li><li>${S.tasks.length} تاسك · ${S.subs.length} تسليم</li><li>${S.anns.length} إعلان</li></ul><p class="dim">الدفع (فودافون/اتصالات/أورنج كاش): هيتضاف بعدين.</p></div></div>`;
   },
@@ -564,3 +564,13 @@ Object.assign(V, {
     <div><p class="dim">فيه ${S.exs.length} تمرين جاهز (اتضافوا تلقائي). الطلاب بيحلّوهم من تاب "محرر الكود" وبياخدوا نقط لما الحل يطلع صح.</p>${S.exs.map((e) => `<article class="item"><div class="item__h"><b>🎯 ${esc(e.title)}</b><span class="sticker mono" dir="ltr">S${e.stage} · ${esc(tag(e.grp, e.mode))}</span></div><p class="dim">${e.tests.length} اختبار · ${e.pts} نقطة · حلّه ${stat(e)} طالب</p><div class="rowact"><button class="btn btn--sm red" data-delex="${e.id}">🗑</button></div></article>`).join('') || '<p class="empty">مفيش تمارين.</p>'}</div></div>`;
   },
 });
+
+let bkObs = null;
+function bkFill() {
+  const el = document.getElementById('bkinfo'); if (!el || el.dataset.f) return; el.dataset.f = '1';
+  sb.from('backups').select('taken_at,rows_total').order('id', { ascending: false }).limit(1).then(({ data }) => {
+    const x = data && data[0]; const e2 = document.getElementById('bkinfo'); if (!e2) return;
+    e2.textContent = x ? `آخر نسخة احتياطية تلقائية: ${new Date(x.taken_at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })} (${x.rows_total} سجل). بتتاخد لوحدها كل أسبوع وبنحتفظ بآخر 8.` : 'النسخ الاحتياطي التلقائي الأسبوعي شغال، لسه مفيش نسخة.';
+  });
+}
+if (!bkObs) { bkObs = new MutationObserver(bkFill); bkObs.observe(document.documentElement, { childList: true, subtree: true }); }

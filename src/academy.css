@@ -458,3 +458,6 @@ body.dlg-open{overflow:hidden}
 @keyframes cbk{50%{opacity:0}}
 @media(max-width:900px){body.ac-mode:has(#bbar) #devby{padding-bottom:96px}}
 @media(prefers-reduced-motion:reduce){.devby .cur{animation:none}}
+#netbar{position:fixed;top:0;inset-inline:0;z-index:9999;background:#ff3d81;color:#fff;border-bottom:3px solid #111;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;font:900 14px 'Cairo';text-align:center}
+#netbar .eic{width:18px;height:18px}
+.bkinfo{margin:10px 2px 0;font-size:13px;font-weight:700}
