@@ -494,3 +494,4 @@ body.vp-lock{overflow:hidden}
 .tatt{display:flex;flex-direction:column;gap:8px;background:#fff7cc;border:3px solid #111;border-radius:12px;padding:10px;margin:8px 0}
 .tatt__n{display:flex;align-items:center;gap:8px;font-weight:900;min-width:0}.tatt__n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.tatt__n small{color:#555;font-weight:700;flex:none}
 .tatt__b{display:flex;gap:8px;flex-wrap:wrap}.tatt__b .btn{flex:1 1 120px;min-height:44px}
+.sub .sticker{display:inline-block;width:auto;max-width:100%;vertical-align:middle}.sub .rowact{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.sub .rowact .btn{flex:1 1 auto;width:auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
