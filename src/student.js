@@ -1,6 +1,7 @@
 import { aboutHTML } from './portfolio.js';
 import { sb } from './supabase.js';
 import { askConfirm, askPrompt } from './dialog.js';
+import { playerHTML } from './vplayer.js';
 import { pushCard, bindPush, resync } from './push.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, safeUrl, toast, fmtSize, copyText, bannerHTML, downloadParts } from './ui.js';
 import { downloadCertPdf, certHTML } from './cert.js';
@@ -98,7 +99,7 @@ function portal(app, d, tok) {
       <div class="lockrow"><span>بيتفتح لما الدفع يتقبل</span><button class="btn btn--sm" data-go="pay">ادفع دلوقتي</button></div></article>`;
     return `<article class="item" data-id="${m.id}"><div class="item__h"><b>${esc(m.title)}</b>${m.lesson ? `<span class="sticker mono" dir="ltr">L${m.lesson}</span>` : ''}${fr}</div>
       ${m.description ? `<p class="dim">${esc(m.description)}</p>` : ''}
-      ${emb ? `<div class="vid"><iframe src="${emb}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : (m.parts && m.parts.length) ? `<button class="btn btn--sm" data-parts="${m.id}">⬇ نزّل المذكرة ${m.size_bytes ? '(' + fmtSize(m.size_bytes) + ')' : ''}</button><p class="dim partmsg" id="pm-${m.id}"></p>` : `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(m.url))}">${m.kind === 'note' ? '📄 افتح المذكرة' : '🔗 افتح اللينك'}${m.size_bytes ? ' (' + fmtSize(m.size_bytes) + ')' : ''}</a>`}
+      ${emb ? playerHTML(emb.split('/embed/')[1]) : (m.parts && m.parts.length) ? `<button class="btn btn--sm" data-parts="${m.id}">⬇ نزّل المذكرة ${m.size_bytes ? '(' + fmtSize(m.size_bytes) + ')' : ''}</button><p class="dim partmsg" id="pm-${m.id}"></p>` : `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(m.url))}">${m.kind === 'note' ? '📄 افتح المذكرة' : '🔗 افتح اللينك'}${m.size_bytes ? ' (' + fmtSize(m.size_bytes) + ')' : ''}</a>`}
       <label class="chk"><input type="checkbox" data-done="${m.id}" ${m.done ? 'checked' : ''}/> <span>خلصت ده</span></label></article>`;
   };
   const sessionCard = () => {

@@ -2,7 +2,7 @@ import { sb } from './supabase.js';
 import { askConfirm, askPrompt } from './dialog.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
-import { openQuizWA, openTaskWA } from './waquiz.js';
+import { openQuizWA, openTaskWA, openSessWA } from './waquiz.js';
 import { notifyStudents } from './push.js';
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
@@ -252,7 +252,11 @@ async function shell(app) {
     else if (d.delquiz) { if ((await askConfirm('حذف الكويز ونتايجه؟'))) guard(sb.from('quizzes').delete().eq('id', d.delquiz), 'اتحذف'); }
     else if (d.delex) { if ((await askConfirm('حذف التمرين ده (وتقدّم الطلاب فيه)؟'))) guard(sb.from('exercises').delete().eq('id', d.delex), 'اتحذف'); }
     else if (d.delkb) guard(sb.from('kb_items').delete().eq('id', d.delkb), 'اتحذف');
-    else if (d.delcls) guard(sb.from('class_sessions').delete().eq('id', d.delcls), 'اتحذف');
+    else if (d.delcls) { if (await askConfirm('حذف الحصة دي؟')) guard(sb.from('class_sessions').delete().eq('id', d.delcls), 'اتحذف'); }
+    else if (d.ecls) { S.ecls = d.ecls; draw(); document.getElementById('fcls')?.scrollIntoView({ block: 'center' }); }
+    else if (d.cclsx) { S.ecls = null; draw(); }
+    else if (d.dupcls) { const x = S.sess.find((y) => y.id === d.dupcls); if (x) { const n = new Date(x.starts_at); n.setDate(n.getDate() + 7); const { id, created_at, ...rest } = x; guard(sb.from('class_sessions').insert({ ...rest, starts_at: n.toISOString() }), 'اتنسخت لأسبوع بعده ✓'); } }
+    else if (d.clswa) { const x = S.sess.find((y) => y.id === d.clswa); if (x) openSessWA(x, S.rows); }
     else if (d.delchat) guard(sb.from('chat_messages').delete().eq('id', d.delchat), 'اتحذفت');
     else if (d.mute) { const r = S.rows.find((x) => x.id === d.mute); guard(sb.from('bookings').update({ chat_muted: !r.chat_muted }).eq('id', r.id), r.chat_muted ? 'اتفتح الشات للطالب' : 'اتكتم الطالب'); }
     else if (d.cg) { S.cgrade = d.cg; draw(); }
@@ -319,6 +323,11 @@ async function shell(app) {
         await guard(sb.from('kb_items').insert({ kind, title: f.title.value.trim(), body: f.body.value.trim(), code: kind === 'snippet' ? f.code.value : '', lang: f.lang.value.trim(), grp: f.grp.value, mode: f.mode.value }), 'اتضاف ✓');
       } else if (f.id === 'fcls') {
         if (!f.at.value) return toast('اختار الميعاد', true);
+        const durM = Math.max(10, +f.dur.value || 90); const st0 = new Date(f.at.value).getTime(); const eid = S.ecls;
+        if (!eid && st0 < Date.now() && !(await askConfirm('الميعاد ده فات. تضيفه كده؟'))) return;
+        const clash = S.sess.find((x) => x.id !== eid && (x.grp === 'all' || f.grp.value === 'all' || x.grp === f.grp.value) && (x.mode === 'all' || f.mode.value === 'all' || x.mode === f.mode.value) && st0 < new Date(x.starts_at).getTime() + (x.duration_min || 90) * 60000 && st0 + durM * 60000 > new Date(x.starts_at).getTime());
+        if (clash && !(await askConfirm('فيه حصة تانية في نفس الوقت (' + clash.title + '). تكمّل برضه؟'))) return;
+        if (eid) { const ok = await guard(sb.from('class_sessions').update({ title: f.title.value.trim(), grp: f.grp.value, mode: f.mode.value, starts_at: new Date(f.at.value).toISOString(), duration_min: durM, link: f.link.value.trim(), place: f.place.value.trim(), note: f.note.value.trim() }).eq('id', eid), 'اتعدلت ✓'); if (ok) { S.ecls = null; draw(); } return; }
         const weeks = Math.max(1, Math.min(26, +f.weeks.value || 1)); const rows = [];
         for (let i = 0; i < weeks; i++) { const d0 = new Date(f.at.value); d0.setDate(d0.getDate() + 7 * i); rows.push({ title: f.title.value.trim(), grp: f.grp.value, mode: f.mode.value, starts_at: d0.toISOString(), duration_min: +f.dur.value || 90, link: f.link.value.trim(), place: f.place.value.trim(), note: f.note.value.trim() }); }
         await guard(sb.from('class_sessions').insert(rows), weeks > 1 ? `اتضافت ${weeks} حصص ✓` : 'اتضافت ✓');
@@ -479,15 +488,23 @@ Object.assign(V, {
     <div>${S.kb.map((k) => `<article class="item"><div class="item__h"><b>${k.kind === 'qa' ? '❓' : '💻'} ${esc(k.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(k.grp, k.mode))}</span></div><p class="dim prewrap">${esc((k.kind === 'qa' ? k.body : k.code).slice(0, 160))}</p><div class="rowact"><button class="btn btn--sm red" data-delkb="${k.id}">🗑</button></div></article>`).join('') || '<p class="empty">المكتبة فاضية.</p>'}</div></div>`;
   },
   cls() {
-    return `<div class="two2"><form class="pcard pad form" id="fcls"><h3>حصة جديدة</h3>
-    <label class="field"><span>اسم الحصة</span><input name="title" required placeholder="مثلا: حصة المتغيرات" /></label>
-    <div class="two"><label class="field"><span>الميعاد</span><input name="at" type="datetime-local" dir="ltr" class="mono" required /></label><label class="field"><span>المدة (دقيقة)</span><input name="dur" type="number" value="90" min="10" dir="ltr" class="mono" /></label></div>
-    <label class="field"><span>لينك الأونلاين (Zoom/Meet) - بيظهر للطلاب قبلها بـ١٥ دقيقة</span><input name="link" dir="ltr" class="mono" placeholder="https://..." /></label>
-    <label class="field"><span>المكان (للسنتر)</span><input name="place" /></label><label class="field"><span>ملاحظة</span><input name="note" /></label>
-    <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts()}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts()}</select></label></div>
-    <label class="field"><span>كرّرها كل أسبوع لمدة (أسابيع)</span><input name="weeks" type="number" value="1" min="1" max="26" dir="ltr" class="mono" /></label>
-    <button class="btn btn--block" type="submit">إضافة</button></form>
-    <div>${S.sess.map((x) => `<article class="item ${new Date(x.starts_at) < new Date() ? 'past' : ''}"><div class="item__h"><b>🎥 ${esc(x.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(x.grp, x.mode))}</span></div><p>${fmtD(x.starts_at)} · ${x.duration_min} دقيقة</p>${x.link ? `<p class="dim mono" dir="ltr">${esc(x.link)}</p>` : ''}<div class="rowact"><button class="btn btn--sm red" data-delcls="${x.id}">🗑</button></div></article>`).join('') || '<p class="empty">لسه مفيش حصص.</p>'}</div></div>`;
+    const p2 = (n) => String(n).padStart(2, '0'); const lv = (s) => { const d = new Date(s); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+    const e = S.ecls ? S.sess.find((x) => x.id === S.ecls) : null; const now = Date.now();
+    const endOf = (x) => new Date(x.starts_at).getTime() + (x.duration_min || 90) * 60000;
+    const rel = (x) => { const s = new Date(x.starts_at).getTime(); if (now >= s && now < endOf(x)) return ['شغالة دلوقتي', 'live']; if (now >= endOf(x)) return ['خلصت', 'done']; const m = Math.round((s - now) / 60000); return [m < 60 ? `بعد ${m} دقيقة` : m < 1440 ? `بعد ${Math.floor(m / 60)} ساعة` : `بعد ${Math.floor(m / 1440)} يوم`, 'soon']; };
+    const card = (x) => { const [rt, rc] = rel(x); const st = new Date(x.starts_at); const day = st.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); const tm = (d) => d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+      return `<article class="item clsc ${rc}"><div class="item__h"><b>${esc(x.title)}</b><span class="sticker mono" dir="ltr">${esc(tag(x.grp, x.mode))}</span></div><p class="clsc__t"><span class="clsc__st ${rc}">${rt}</span> ${day} · ${tm(st)} إلى ${tm(new Date(endOf(x)))} (${x.duration_min} د)</p>${x.place ? `<p class="dim">المكان: ${esc(x.place)}</p>` : ''}${x.note ? `<p class="dim">${esc(x.note)}</p>` : ''}${x.link ? `<p class="dim mono" dir="ltr"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link)}</a></p>` : ''}<div class="rowact"><button class="btn btn--sm" data-clswa="${x.id}">📲 واتساب</button><button class="btn btn--sm" data-ecls="${x.id}">✏️ تعديل</button><button class="btn btn--sm" data-dupcls="${x.id}">نسخ لأسبوع بعده</button><button class="btn btn--sm red" data-delcls="${x.id}">🗑</button></div></article>`; };
+    const up = S.sess.filter((x) => endOf(x) >= now).sort((x, y) => new Date(x.starts_at) - new Date(y.starts_at));
+    const past = S.sess.filter((x) => endOf(x) < now).sort((x, y) => new Date(y.starts_at) - new Date(x.starts_at));
+    return `<div class="two2"><form class="pcard pad form" id="fcls"><h3>${e ? 'تعديل الحصة' : 'حصة جديدة'}</h3>
+    <label class="field"><span>اسم الحصة</span><input name="title" required placeholder="مثلا: حصة المتغيرات" value="${e ? esc(e.title) : ''}" /></label>
+    <div class="two"><label class="field"><span>الميعاد</span><input name="at" type="datetime-local" dir="ltr" class="mono" required value="${e ? lv(e.starts_at) : ''}" /></label><label class="field"><span>المدة (دقيقة)</span><input name="dur" type="number" value="${e ? e.duration_min : 90}" min="10" dir="ltr" class="mono" /></label></div>
+    <label class="field"><span>لينك الأونلاين (Zoom/Meet) - بيظهر للطلاب قبلها بـ١٥ دقيقة</span><input name="link" dir="ltr" class="mono" placeholder="https://..." value="${e ? esc(e.link || '') : ''}" /></label>
+    <label class="field"><span>المكان (للسنتر)</span><input name="place" value="${e ? esc(e.place || '') : ''}" /></label><label class="field"><span>ملاحظة</span><input name="note" value="${e ? esc(e.note || '') : ''}" /></label>
+    <div class="two"><label class="field"><span>المجموعة</span><select name="grp">${grpOpts(e ? e.grp : 'all')}</select></label><label class="field"><span>للمين</span><select name="mode">${modeOpts(e ? e.mode : 'all')}</select></label></div>
+    ${e ? '' : '<label class="field"><span>كرّرها كل أسبوع لمدة (أسابيع)</span><input name="weeks" type="number" value="1" min="1" max="26" dir="ltr" class="mono" /></label>'}
+    <button class="btn btn--block" type="submit">${e ? 'حفظ التعديل' : 'إضافة'}</button>${e ? '<button class="btn btn--block" type="button" data-cclsx="1">إلغاء التعديل</button>' : ''}</form>
+    <div><h3 class="clsh">الجاية (${up.length})</h3>${up.map(card).join('') || '<p class="empty">مفيش حصص جاية. ضيف حصة من الفورم.</p>'}${past.length ? `<details class="clspast"><summary>حصص فاتت (${past.length})</summary>${past.map(card).join('')}</details>` : ''}</div></div>`;
   },
   chat() {
     const list = S.chat.filter((m) => m.grp === S.cgrade);

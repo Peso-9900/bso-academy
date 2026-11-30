@@ -45,3 +45,15 @@ export function openQuizWA(q, rows, mf = quizMsg, what = 'الكويز') {
   w.addEventListener('click', async (e) => { if (e.target === w || e.target.closest('[data-no]')) done(); else if (e.target.closest('#waq-c')) toast((await copyText(grpMsg)) ? 'اتنسخت ✓ الصقها في الجروب' : 'مقدرتش أنسخ، حدد النص وانسخه', false); });
   document.addEventListener('keydown', key, true); document.body.classList.add('dlg-open'); document.body.appendChild(w);
 }
+
+export function sessMsg(x, who) {
+  const st = new Date(x.starts_at); const L = [];
+  L.push(who ? `أهلاً ${who} 👋` : 'أهلاً يا أبطال 👋');
+  L.push('', '🎥 *تذكير بحصة كود بوي*', `📝 ${x.title}`, `📅 ${st.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}`, `⏰ الساعة ${st.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })} (${x.duration_min || 90} دقيقة)`);
+  if (x.place) L.push(`📍 المكان: ${x.place}`);
+  if (x.link) L.push(`💻 اللينك: ${x.link}`);
+  if (x.note) L.push(`📌 ${x.note}`);
+  L.push('', 'متنساش تحضر في معادك 💪', '— Mr. Peso · Code Boy');
+  return L.join('\n');
+}
+export const openSessWA = (x, rows) => openQuizWA(x, rows, sessMsg, 'تذكير الحصة');

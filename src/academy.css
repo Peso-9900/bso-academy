@@ -475,3 +475,18 @@ body.dlg-open{overflow:hidden}
 .tnote{background:#7cc4ff}
 .pushnote{background:#b6f23a}.pushnote p{margin:0 0 10px;font:700 14px Cairo;line-height:1.6}.pushnote h3{margin-bottom:6px}
 .pushbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff;border:3px solid #111;border-radius:12px;padding:6px 10px;margin:10px 0;font:700 13px Cairo}.pushbar span{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.clsh{margin:0 0 10px;font:900 18px Cairo}.clsc.live{background:#a6f21b}.clsc.soon{background:#e3edff}.clsc.done{background:#eee;opacity:.8}
+.clsc__t{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700}.clsc__st{border:2px solid #111;border-radius:999px;padding:1px 10px;font-size:12px;background:#ffd60a}.clsc__st.live{background:#ff3d71;color:#fff}.clsc__st.done{background:#ddd}
+.clsc .rowact{flex-wrap:wrap}.clspast{margin-top:12px}.clspast summary{cursor:pointer;font-weight:900;padding:8px 0}
+.vp{margin:8px 0}.vp .vid{border-radius:12px}
+.vp__bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vp__b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 12px;background:#fff;color:#111;border:3px solid #111;border-radius:12px;font:900 14px Cairo;cursor:pointer;text-decoration:none;box-shadow:3px 3px 0 #111}
+.vp__b:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}.vp__b--main{background:#ff3d71;color:#fff;flex:1 1 180px}.vp__sp{min-width:60px;background:#ffd60a}
+.vp.fs,.vp.ps{background:#000;display:flex;flex-direction:column;margin:0}
+.vp.fs .vid,.vp.ps .vid{flex:1;padding-top:0;border:0;border-radius:0;min-height:0}
+.vp.fs .vp__bar,.vp.ps .vp__bar{margin:0;padding:6px;background:#111;justify-content:center}
+.vp.fs .vp__b,.vp.ps .vp__b{min-height:40px;box-shadow:none}
+.vp.ps{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:99999}
+.vp.ps.rot{width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);transform:translateX(100dvw) rotate(90deg)}
+body.vp-lock{overflow:hidden}
+@media (orientation:landscape) and (max-height:500px){.vp.fs .vp__b,.vp.ps .vp__b{min-height:34px;padding:2px 10px;font-size:13px}.vp.fs .vp__bar,.vp.ps .vp__bar{padding:3px}}
