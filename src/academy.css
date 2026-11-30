@@ -474,3 +474,4 @@ body.dlg-open{overflow:hidden}
 .waq .dlg__b{display:flex;gap:8px;flex-wrap:nowrap}.waq .dlg__b .btn{flex:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .tnote{background:#7cc4ff}
 .pushnote{background:#b6f23a}.pushnote p{margin:0 0 10px;font:700 14px Cairo;line-height:1.6}.pushnote h3{margin-bottom:6px}
+.pushbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff;border:3px solid #111;border-radius:12px;padding:6px 10px;margin:10px 0;font:700 13px Cairo}.pushbar span{display:flex;align-items:center;gap:6px;flex:1;min-width:0}

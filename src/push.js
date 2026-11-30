@@ -27,8 +27,8 @@ export async function resync(tok) { try { if (Notification.permission === 'grant
 export async function pushCard(tok) {
   const s = await pushState();
   if (s === 'unsupported' || s === 'on') return '';
-  const body = { 'ios-install': 'على الآيفون لازم تضيف الموقع للشاشة الرئيسية الأول (مشاركة ← إضافة إلى الشاشة الرئيسية)، وبعدين افتحه من الأيقونة وفعّل الإشعارات.', denied: 'الإشعارات مقفولة من إعدادات المتصفح. افتح إعدادات الموقع واسمح بالإشعارات.', off: 'يوصلك إشعار على موبايلك أول ما كويز أو تاسك أو محتوى جديد يتضاف، حتى والموقع مقفول.' }[s];
-  return `<div class="qnote pushnote" data-noic><h3>${ic} فعّل الإشعارات</h3><p>${body}</p>${s === 'off' ? '<button type="button" class="btn btn--sm" data-pushon>فعّل الإشعارات</button>' : ''}</div>`;
+  const t = { 'ios-install': 'للإشعارات على الآيفون: أضف الموقع للشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) وافتحه منها.', denied: 'الإشعارات مقفولة من إعدادات المتصفح للموقع.', off: 'فعّل الإشعارات عشان يوصلك الجديد حتى والموقع مقفول' }[s];
+  return `<div class="pushbar" data-noic><span>${ic} ${t}</span>${s === 'off' ? '<button type="button" class="btn btn--sm" data-pushon>فعّل</button>' : ''}</div>`;
 }
 export function bindPush(root, tok, again) {
   root.querySelector('[data-pushon]')?.addEventListener('click', async (e) => { e.target.disabled = true; const r = await enablePush(tok); toast(r === 'on' ? 'الإشعارات اتفعلت ✓' : r === 'denied' ? 'ماسمحتش بالإشعارات' : 'حصلت مشكلة، جرّب تاني', r !== 'on'); again(); });
