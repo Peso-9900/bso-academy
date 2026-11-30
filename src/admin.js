@@ -3,6 +3,7 @@ import { askConfirm, askPrompt } from './dialog.js';
 import { mountResponsiveCard, downloadCard } from './card.js';
 import { WM, esc, GL, MODE_L, fmtD, fmtDay, ytEmbed, toast, fmtSize, copyText } from './ui.js';
 import { openQuizWA, openTaskWA } from './waquiz.js';
+import { notifyStudents } from './push.js';
 import { downloadCertPdf } from './cert.js';
 import { mountScan, localDay } from './scan.js';
 import { QB, mountQB, collectQB, resetQB, loadQB } from './qbuilder.js';
@@ -207,8 +208,9 @@ async function shell(app) {
   document.getElementById('rx').onclick = () => { document.getElementById('rmodal').hidden = true; };
   document.getElementById('rmodal').onclick = (e) => { if (e.target.id === 'rmodal') e.currentTarget.hidden = true; };
   document.getElementById('modal').onclick = (e) => { if (e.target.id === 'modal') e.currentTarget.hidden = true; };
-  const pubT = async (p, ok) => { const r = await guard(p, ok); if (r && S.tasks[0]) openTaskWA(S.tasks[0], S.rows); return r; };
-  const pubQ = async (p, ok) => { const r = await guard(p, ok); if (r && S.quizzes[0]) openQuizWA(S.quizzes[0], S.rows); return r; };
+  const pushOn = (title, body, f, tab) => notifyStudents({ title, body, grp: f.grp.value, mode: f.mode.value, tab });
+  const pubT = async (p, ok) => { const r = await guard(p, ok); if (r && S.tasks[0]) { const t = S.tasks[0]; notifyStudents({ title: 'تاسك جديد: ' + t.title, body: t.due_at ? 'آخر ميعاد ' + fmtD(t.due_at) : 'ادخل شوفه', grp: t.grp, mode: t.mode, tab: 'tasks' }); openTaskWA(t, S.rows); } return r; };
+  const pubQ = async (p, ok) => { const r = await guard(p, ok); if (r && S.quizzes[0]) { const q = S.quizzes[0]; notifyStudents({ title: 'كويز جديد: ' + q.title, body: q.kind === 'manual' && q.starts_at ? 'بيفتح ' + fmtD(q.starts_at) : 'متاح تحله دلوقتي', grp: q.grp, mode: q.mode, tab: 'quiz' }); openQuizWA(q, S.rows); } return r; };
   const guard = async (p, ok) => { const { error } = await p; if (error) { toast(error.message, true); return false; } if (ok) toast(ok); await reload(); return true; };
 
   pane.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; const pos = e.target.selectionStart; draw(); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); } });
@@ -291,7 +293,7 @@ async function shell(app) {
         }
         if (!url) return toast('ارفع ملف أو حط لينك', true);
         if (kind === 'video' && !ytEmbed(url)) return toast('حط لينك يوتيوب صحيح', true);
-        await guard(sb.from('materials').insert({ kind, title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, url, lesson: +f.lesson.value || 0, parts, size_bytes: size, filename, free: !!f.free.checked }), 'اتضاف ✓');
+        if (await guard(sb.from('materials').insert({ kind, title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, url, lesson: +f.lesson.value || 0, parts, size_bytes: size, filename, free: !!f.free.checked }), 'اتضاف ✓')) pushOn('محتوى جديد: ' + f.title.value.trim(), kind === 'video' ? 'فيديو جديد على كود بوي' : 'مذكرة جديدة على كود بوي', f, 'home');
       } else if (f.id === 'ftask') {
         await pubT(sb.from('tasks').insert({ title: f.title.value.trim(), description: f.desc.value.trim(), grp: f.grp.value, mode: f.mode.value, max_score: +f.max.value || 10, due_at: f.due.value ? new Date(f.due.value).toISOString() : null }), 'اتضاف ✓');
       } else if (f.id === 'fquiz' && f.kind.value === 'manual') {
@@ -337,7 +339,7 @@ async function shell(app) {
         };
         await guard(sb.from('site_settings').upsert({ key: 'public', value: val, updated_at: new Date().toISOString() }), 'اتحفظ ✓ (صفحة الكورسات اتحدّثت)');
       } else if (f.id === 'fann') {
-        await guard(sb.from('announcements').insert({ title: f.title.value.trim(), body: f.body.value.trim(), grp: f.grp.value, mode: f.mode.value, pinned: f.pinned.checked }), 'اتنشر ✓');
+        if (await guard(sb.from('announcements').insert({ title: f.title.value.trim(), body: f.body.value.trim(), grp: f.grp.value, mode: f.mode.value, pinned: f.pinned.checked }), 'اتنشر ✓')) pushOn(f.title.value.trim(), f.body.value.trim(), f, 'home');
       }
     } finally { if (btn) { btn.disabled = false; btn.textContent = f.id === 'fmat' ? 'إضافة' : btn.textContent; } }
   });
