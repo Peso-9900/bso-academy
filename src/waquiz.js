@@ -27,7 +27,7 @@ export function openQuizWA(q, rows) {
   const w = document.createElement('div'); w.className = 'dlgbg'; w.setAttribute('data-notr', '');
   w.innerHTML = `<div class="dlg waq" role="dialog" aria-modal="true"><h3 class="dlg__t">${WAI} ابعت الكويز على واتساب</h3><p class="dlg__m dim">${esc(q.title)} · ${tg.length} طالب. بتتفتح محادثة واتساب بتاعتك برسالة جاهزة وإنت اللي بتدوس إرسال.</p>
   <textarea class="dlg__in" id="waq-t" rows="9" data-noic readonly>${esc(grpMsg)}</textarea>
-  <div class="dlg__b"><button class="btn" type="button" id="waq-c">${CPI}<span>انسخ الرسالة (للجروب)</span></button><button class="btn btn--sm" type="button" data-no="1">قفل</button></div>
+  <div class="dlg__b"><button class="btn" type="button" id="waq-c">${CPI}<span>نسخ للجروب</span></button><button class="btn btn--sm" type="button" data-no="1">قفل</button></div>
   <div class="waq__l">${list}</div></div>`;
   const done = () => { document.removeEventListener('keydown', key, true); w.remove(); document.body.classList.remove('dlg-open'); };
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(); } };
