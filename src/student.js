@@ -102,8 +102,8 @@ function portal(app, d, tok) {
       <div class="lockrow"><span>بيتفتح لما الدفع يتقبل</span><button class="btn btn--sm" data-go="pay">ادفع دلوقتي</button></div></article>`;
     return `<article class="item" data-id="${m.id}"><div class="item__h"><b>${esc(m.title)}</b>${m.lesson ? `<span class="sticker mono" dir="ltr">L${m.lesson}</span>` : ''}${fr}</div>
       ${m.description ? `<p class="dim">${esc(m.description)}</p>` : ''}
-      ${emb ? playerHTML(emb.split('/embed/')[1]) : (m.parts && m.parts.length) ? `<button class="btn btn--sm" data-parts="${m.id}">⬇ نزّل المذكرة ${m.size_bytes ? '(' + fmtSize(m.size_bytes) + ')' : ''}</button><p class="dim partmsg" id="pm-${m.id}"></p>` : `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(m.url))}">${m.kind === 'note' ? '📄 افتح المذكرة' : '🔗 افتح اللينك'}${m.size_bytes ? ' (' + fmtSize(m.size_bytes) + ')' : ''}</a>`}
-      <label class="chk"><input type="checkbox" data-done="${m.id}" ${m.done ? 'checked' : ''}/> <span>خلصت ده</span></label></article>`;
+      ${emb ? playerHTML(emb.split('/embed/')[1], `<label class="chk"><input type="checkbox" data-done="${m.id}" ${m.done ? 'checked' : ''}/> <span>خلصت ده</span></label>`) : (m.parts && m.parts.length) ? `<button class="btn btn--sm" data-parts="${m.id}">⬇ نزّل المذكرة ${m.size_bytes ? '(' + fmtSize(m.size_bytes) + ')' : ''}</button><p class="dim partmsg" id="pm-${m.id}"></p>` : `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(safeUrl(m.url))}">${m.kind === 'note' ? '📄 افتح المذكرة' : '🔗 افتح اللينك'}${m.size_bytes ? ' (' + fmtSize(m.size_bytes) + ')' : ''}</a>`}
+      ${emb ? '' : `<label class="chk"><input type="checkbox" data-done="${m.id}" ${m.done ? 'checked' : ''}/> <span>خلصت ده</span></label>`}</article>`;
   };
   const sessionCard = () => {
     const xs = (d.sessions || []).slice(0, 3); if (!xs.length) return '';
