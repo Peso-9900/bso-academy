@@ -62,6 +62,7 @@ function portal(app, d, tok) {
   let news = { ...(d.news || {}) };
   const tabs = [['home', 'نظرة عامة'], ['path', 'طريقي'], ['code', 'محرر الكود'], ['notes', 'المذكرات'], ['videos', 'الفيديوهات'], ['tasks', 'التاسكات'], ['quiz', 'كويزات'], ['grades', 'درجاتي'], ['lib', 'المكتبة'], ['show', 'معرض المشاريع'], ['forum', 'المنتدى'], ['chat', 'الشات'], ['board', 'المتصدرين'], ['att', 'الحضور'], ['cert', 'شهاداتي'], ['pay', 'الدفع']];
   let tab = sessionStorage.getItem('peso_tab') || 'home';
+  { const qt = (location.hash.match(/[?&]t=([a-z]+)/) || [])[1]; if (qt) { tab = qt; sessionStorage.setItem('peso_tab', qt); } }
   const heroHTML = `
     <section class="hello hero2 pcard">
       <i class="h2d h2d1"></i><i class="h2d h2d2"></i><i class="h2d h2d3"></i>
@@ -231,6 +232,7 @@ function portal(app, d, tok) {
     quiz: quizView, grades: gradesView, lib: libView, chat: chatView, board: boardView, cert: certView,
     att: () => att.length ? `<div class="attgrid">${att.map((a) => `<div class="att ${a.status}"><b class="mono" dir="ltr">${a.day}</b><span>${{ present: 'حاضر', late: 'متأخر', absent: 'غايب' }[a.status]}</span></div>`).join('')}</div>` : '<p class="empty">لسه مفيش حضور مسجّل.</p>',
   };
+  if (!window.__cbSwMsg && navigator.serviceWorker) { window.__cbSwMsg = 1; navigator.serviceWorker.addEventListener('message', (ev) => { if (ev.data && ev.data.cbGoto && window.__cbGoto) window.__cbGoto(ev.data.cbGoto); }); }
   const ctx = { tabNow: () => tab, tok, d, me, sb, S: null, goto: (tb, pre) => { codePre = pre || null; tab = tb; sessionStorage.setItem('peso_tab', tb); show(); scrollTo(0, 0); }, bump: (n) => { d.points = (d.points || 0) + (n || 0); const el = document.querySelector('.pts b'); if (el) el.textContent = d.points; } };
   let codePre = null;
   const mergeD = (f) => { Object.keys(f).forEach((k) => { if (Array.isArray(d[k]) && Array.isArray(f[k])) d[k].splice(0, d[k].length, ...f[k]); else if (k === 'me') Object.assign(d.me, f.me); else d[k] = f[k]; }); };
@@ -246,6 +248,7 @@ function portal(app, d, tok) {
     if (tab === 'home') pushCard(tok).then((h) => { const el = pane.querySelector('#pushbn'); if (el && h) { el.innerHTML = h; bindPush(el, tok, () => { el.innerHTML = ''; }); } });
     if (tab === 'home') resync(tok);
     if (tab === 'home') sb.rpc('student_payments', { p_token: tok }).then(({ data: pd }) => { const el = pane.querySelector('#paybn'); if (!el || !pd || !pd.list) return; const p = pd.list.filter((x) => x.status === 'pending').length, r = pd.list.filter((x) => x.status === 'rejected').length; el.innerHTML = p ? '<div class="okbn" style="background:#FFE45C;color:#111">⏳ طلب الدفع بتاعك قيد المراجعة. هنفتح لك المحتوى أول ما يتقبل.</div>' : (r && me.locked) ? '<div class="lockbn">❌ آخر طلب دفع اترفض. افتح الدفع وابعت إيصال تاني. <button class="btn btn--sm" data-go="pay">الدفع</button></div>' : ''; }); document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); if (tab === 'chat') { loadChat(); chatTimer = setInterval(loadChat, 10000); } };
+  window.__cbGoto = ctx.goto;
   show(); paintNews(news, tab); if (news[tab] > 0) { const t0 = tab; delete news[t0]; paintNews(news, tab); sb.rpc('student_seen_mark', { p_token: tok, p_tab: t0 }).then(() => {}); }
   document.getElementById('tabs').onclick = async (e) => { const bt = e.target.closest('[data-t]'); const t = bt && bt.dataset.t; if (!t) return; tab = t; sessionStorage.setItem('peso_tab', t); if (news[t] > 0) await openSeen(t); else show(); };
 

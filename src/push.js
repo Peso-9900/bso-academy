@@ -36,3 +36,15 @@ export function bindPush(root, tok, again) {
 export async function notifyStudents(p) {
   try { const { data, error } = await sb.functions.invoke('push-send', { body: p }); if (error) return; toast(data && data.sent ? 'اتبعت إشعار لـ ' + data.sent + ' طالب' : 'الطلاب اللي فعّلوا الإشعارات: ' + (data ? data.total : 0)); } catch { /* push is best effort */ }
 }
+
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const cut = (t, n) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+// Fun, short Arabic texts per kind. Always includes the item title.
+export function pushText(kind, it) {
+  const t = cut(it.title, 50);
+  if (kind === 'quiz') return { kind, tab: 'quiz', tag: 'cb-quiz', title: pick(['🧠 كويز جديد بيستناك!', '⚡ كويز جديد نزل، جاهز؟', '🎯 تحدي جديد يا بطل!']), body: `📝 ${t}${it.when ? '\n⏰ ' + it.when : '\n✅ متاح تحله دلوقتي'}\nشد حيلك وهات الدرجة النهائية 💪` };
+  if (kind === 'task') return { kind, tab: 'tasks', tag: 'cb-task', title: pick(['📌 تاسك جديد وصل!', '✍️ في تاسك جديد ليك', '🚀 شغل جديد على كودك!']), body: `📝 ${t}${it.when ? '\n⏰ سلّمه قبل ' + it.when : ''}\nافتحه وابدأ، وأنت قدّها 😎` };
+  if (kind === 'video') return { kind, tab: 'videos', tag: 'cb-video', title: pick(['🎬 فيديو جديد نزل!', '▶️ حصة جديدة مسجلة ليك', '🍿 فيديو جديد، ادخل شوفه!']), body: `🎥 ${t}\nشوفه دلوقتي وكمّل رحلتك في البرمجة 💻` };
+  if (kind === 'note') return { kind, tab: 'notes', tag: 'cb-note', title: pick(['📚 مذكرة جديدة نزلت!', '📝 ملزمة جديدة جاهزة', '🧠 مذكرة جديدة تذاكر منها']), body: `📄 ${t}\nحمّلها وذاكر منها، النجاح قريب ✨` };
+  return { kind: 'news', tab: 'home', tag: 'cb-news', title: pick(['📣 خبر من Mr. Peso', '🔔 إعلان جديد يا أبطال', '💬 رسالة من Mr. Peso']), body: `${t}${it.body ? '\n' + cut(it.body, 90) : ''}` };
+}

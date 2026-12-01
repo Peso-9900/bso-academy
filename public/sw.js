@@ -1,4 +1,4 @@
-const V = 'cb-v6';
+const V = 'cb-v7';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== 'cb-cdn').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -15,5 +15,21 @@ self.addEventListener('fetch', (e) => {
   }
   e.respondWith(caches.match(r).then((m) => m || fetch(r).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); } return res; })));
 });
-self.addEventListener('push', (e) => { let d = {}; try { d = e.data.json(); } catch { /* text */ } e.waitUntil(self.registration.showNotification(d.title || 'Code Boy', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', data: { tab: d.tab || 'home' } })); });
-self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const u = new URL('./#/student', self.registration.scope).href; for (const c of l) { if ('focus' in c) { c.navigate && c.navigate(u).catch(() => {}); return c.focus(); } } return clients.openWindow(u); })); });
+const IMG = { quiz: 'push-quiz.jpg', task: 'push-task.jpg', video: 'push-video.jpg', note: 'push-note.jpg', news: 'push-news.jpg' };
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data.json(); } catch { /* text */ }
+  const kind = d.kind || 'news';
+  e.waitUntil(self.registration.showNotification(d.title || 'Code Boy', {
+    body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', image: IMG[kind] || IMG.news,
+    dir: 'rtl', lang: 'ar', vibrate: [120, 60, 120, 60, 240], tag: d.tag || ('cb-' + kind), renotify: true, timestamp: Date.now(),
+    data: { tab: d.tab || 'home' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const tab = (e.notification.data && e.notification.data.tab) || 'home';
+  const u = new URL('./#/student?t=' + tab, self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (l) => {
+    for (const c of l) { if (c.url.startsWith(self.registration.scope)) { c.postMessage({ cbGoto: tab }); return c.focus(); } }
+    return clients.openWindow(u);
+  }));
+});
